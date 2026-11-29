@@ -291,7 +291,7 @@ nav button.on{color:var(--red)}
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
     <p class="note">スウォームとボタン1つでつなぐ機能は、次の段階で作ります。</p>
   </div>
-  <p class="note">試作版（11月30日 版16）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版17）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
@@ -380,11 +380,34 @@ document.addEventListener("click",e=>{
   else draft.ratings[k]=draft.ratings[k]===n?0:n;
   renderRates();
 });
+/* ---- 外部リンク（食べログ・グーグルマップ） ---- */
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const spotCache=new Map();
+const tlUrl=(v,spot)=>"https://duckduckgo.com/?q="+encodeURIComponent("\\ site:tabelog.com "+[v.name,v.pref,spot||v.area].filter(Boolean).join(" "));
+const gmQ=(v,spot)=>[v.name,spot||v.area||v.pref].filter(Boolean).join(" ");
+const gmWeb=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
+function extHtml(v){const q=gmQ(v,"");const ll=v.lat!=null&&isFinite(v.lat)?v.lat+","+v.lng:"";
+  return `<a data-ext="tl" href="${esc(tlUrl(v,""))}" target="_blank" rel="noopener">食べログで見る</a><a data-ext="gm" data-q="${esc(q)}" data-ll="${ll}" href="${esc(gmWeb(q))}" target="_blank" rel="noopener">グーグルマップで見る</a>`}
+async function refineExt(root,v){
+  if(!root||v.lat==null||!isFinite(v.lat))return;
+  const k=(+v.lat).toFixed(5)+","+(+v.lng).toFixed(5);let spot=spotCache.get(k);
+  if(spot==null){try{const j=await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${v.lat}&lon=${v.lng}&zoom=18&accept-language=ja`)).json();const a=j.address||{};
+    spot=[a.city||a.town||a.village||"",a.quarter||a.neighbourhood||a.suburb||""].filter(Boolean).filter((x,i,arr)=>arr.indexOf(x)===i).join(" ")}catch(e){spot=""}spotCache.set(k,spot)}
+  if(!spot)return;
+  const tl=root.querySelector('[data-ext="tl"]'),gm=root.querySelector('[data-ext="gm"]');
+  if(tl)tl.href=tlUrl(v,spot);if(gm){const q=gmQ(v,spot);gm.dataset.q=q;gm.href=gmWeb(q)}
+}
+document.addEventListener("click",e=>{const a=e.target.closest('a[data-ext="gm"]');if(!a||!IOS)return;e.preventDefault();
+  const ll=a.dataset.ll;const app="comgooglemaps://?q="+encodeURIComponent(a.dataset.q||"")+(ll?"&center="+ll+"&zoom=17":"");
+  let t=setTimeout(()=>{if(!document.hidden)window.open(a.href,"_blank")},1500);
+  const off=()=>{if(document.hidden){clearTimeout(t);document.removeEventListener("visibilitychange",off)}};document.addEventListener("visibilitychange",off);
+  location.href=app;
+});
 function renderLinks(){
   const n=$("fName").value.trim(),p=$("fPref").value;
   if(!n){$("extLinks").innerHTML="";return}
-  const q=encodeURIComponent((n+" "+p+" "+$("fArea").value).trim());
-  $("extLinks").innerHTML=`<a href="https://tabelog.com/rstLst/?sw=${encodeURIComponent(n)}" target="_blank" rel="noopener">食べログで見る</a><a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">グーグルマップで見る</a>`;
+  const v={name:n,pref:p,area:$("fArea").value,lat:draft.venue.lat,lng:draft.venue.lng};
+  $("extLinks").innerHTML=extHtml(v);refineExt($("extLinks"),v);
 }
 async function renderPhotos(){
   const ids=draft.photoIds.filter(id=>!newPhotos.find(p=>p.id===id));
@@ -602,8 +625,8 @@ async function openDetail(id){
   <div class="gallery" id="gal"></div>
   ${c.overall?`<div class="rate total" style="border:0"><span>総合</span><span><span class="yolk">${starsTxt(c.overall)}</span> <b>${c.overall.toFixed(1)}</b></span></div>`:""}${r}
   ${c.note?`<p style="white-space:pre-wrap">${esc(c.note)}</p>`:""}
-  <div class="links"><a href="https://tabelog.com/rstLst/?sw=${encodeURIComponent(c.venue.name)}" target="_blank" rel="noopener">食べログで見る</a><a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">グーグルマップで見る</a></div>
-  <div class="row" style="margin-top:16px"><button id="dEdit">直す</button><button id="dDel">消す</button></div><button class="wide" data-close style="margin-top:8px">閉じる</button>`);
+  <div class="links" id="dLinks">${extHtml(c.venue)}</div>
+  <div class="row" style="margin-top:16px"><button id="dEdit">直す</button><button id="dDel">消す</button></div><button class="wide" data-close style="margin-top:8px">閉じる</button>`);refineExt($("dLinks"),c.venue);
   for(const pid of c.photoIds){const src=await photo(pid);if(src&&$("gal")){const i=new Image();i.src=src;i.alt="";$("gal").appendChild(i)}}
   $("dEdit").onclick=()=>{editing=c;loadForm(c);closeSheet();go("checkin")};
   $("dDel").onclick=()=>sheet(`<h2 style="margin-top:0">「${esc(c.venue.name)}」の記録を消しますか？</h2><p>写真も一緒に消えます。元には戻せません。</p><div class="row"><button data-close>やめる</button><button class="primary" id="dYes">消す</button></div>`)||($("dYes").onclick=async()=>{
@@ -747,8 +770,8 @@ async function openFriendDetail(c){
   <div class="gallery" id="gal"></div>
   ${c.overall?`<div class="rate total" style="border:0"><span>総合</span><span><span class="yolk">${starsTxt(c.overall)}</span> <b>${Number(c.overall).toFixed(1)}</b></span></div>`:""}${r}
   ${c.note?`<p style="white-space:pre-wrap">${esc(c.note)}</p>`:""}
-  <div class="links"><a href="https://tabelog.com/rstLst/?sw=${encodeURIComponent(c.venue.name)}" target="_blank" rel="noopener">食べログで見る</a><a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">グーグルマップで見る</a></div>
-  <button class="wide" data-close style="margin-top:12px">閉じる</button>`);
+  <div class="links" id="dLinks">${extHtml(c.venue)}</div>
+  <button class="wide" data-close style="margin-top:12px">閉じる</button>`);refineExt($("dLinks"),c.venue);
   for(const pid of c.photoIds||[]){const src=await fPhoto(c._f.uid,pid);if(src&&$("gal")){const im=new Image();im.src=src;im.alt="";$("gal").appendChild(im)}}
 }
 async function openFriend(f){
