@@ -109,9 +109,10 @@ nav button.on{color:var(--red)}
 .celeb.on{display:flex;animation:cIn .35s ease-out}
 @keyframes cIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 .celeb .ok{width:84px;height:84px;border-radius:50%;background:#fff;color:var(--red);display:grid;place-items:center;font-size:48px;font-weight:900;margin-bottom:14px}
-.celeb h1{color:#fff;font-size:30px;margin:0 0 6px}
+.celeb h1{color:#fff;font-size:30px;margin:0 0 6px;line-height:1.3}
 .celeb .shop{font-size:20px;font-weight:700;margin:0 0 22px;word-break:break-all}
-.celeb .stats{display:grid;gap:10px;width:100%;max-width:360px}
+.celeb .stats{display:grid;grid-template-columns:1fr;gap:10px;width:100%;max-width:360px;margin:0}
+.celeb .st span{font-size:17px;font-weight:700}
 .celeb .st{background:rgba(255,255,255,.16);border-radius:16px;padding:12px 16px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;text-align:left}
 .celeb .st b{font-size:30px;font-weight:900;white-space:nowrap}
 .celeb .st small{font-size:16px;font-weight:700}
