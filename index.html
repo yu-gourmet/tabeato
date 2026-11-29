@@ -11,6 +11,10 @@
 <title>たべあと</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js" defer></script>
 <style>
 /* VOICE: 気さくで温かい、自分だけの食べ歩き手帳
    IDEA: 店の判子を集めていく「食べ歩き手帳」
@@ -94,6 +98,10 @@ nav button.on{color:var(--red)}
 .gallery{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:10px 0}
 .gallery img{flex:none;width:78%;max-width:360px;aspect-ratio:1;object-fit:cover;border-radius:14px;scroll-snap-align:start}
 .how{margin:14px 0 0;padding-left:1.4em;display:grid;gap:12px}.how li{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px;align-items:center}.how svg{width:110px;height:auto}.how li:nth-child(3) svg{width:150px}@media(max-width:380px){.how li{grid-template-columns:1fr}}
+#bigMap{height:58vh;min-height:320px;border-radius:16px;overflow:hidden;isolation:isolate;border:1px solid var(--line);background:var(--soft)}
+.mk{background:#d9381e;border:3px solid #fff;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.mk-c{display:grid!important;place-items:center;background:#f08a1c;color:#fff;font:900 15px/1 "Zen Maru Gothic",sans-serif;border:3px solid #fff;border-radius:999px;box-shadow:0 1px 5px rgba(0,0,0,.35)}
+.pop{display:grid;gap:4px;min-width:170px;font-family:"Zen Maru Gothic",sans-serif}.pop b{font-size:16px}.pop button{min-height:40px;margin-top:4px;background:#d9381e;color:#fff;border:0}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:10;white-space:nowrap}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -167,7 +175,10 @@ nav button.on{color:var(--red)}
 </section>
 
 <section class="view" id="v-map">
-  <h1>都道府県 制覇</h1>
+  <h1>行ったお店の地図</h1>
+  <div id="bigMap"></div>
+  <p class="note" id="mapNote" style="margin-top:6px">数字はチェックインした回数です。拡大するとお店ごとの印になり、押すと詳しく見られます。</p>
+  <h2>都道府県 制覇</h2>
   <div class="card soft" style="display:flex;align-items:flex-end;gap:12px"><span class="big" id="conq">0</span><span style="font-size:20px;font-weight:700">/ 47 都道府県</span></div>
   <p class="note">色が濃いほど、たくさん行っています。押すとその県の記録を見られます。</p>
   <div id="prefMap"></div>
@@ -230,14 +241,14 @@ nav button.on{color:var(--red)}
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
     <p class="note">スウォームとボタン1つでつなぐ機能は、次の段階で作ります。</p>
   </div>
-  <p class="note">試作版（11月30日 版8）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版9）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
 <nav>
   <button data-go="checkin" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>チェックイン</button>
   <button data-go="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>記録</button>
-  <button data-go="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>制覇</button>
+  <button data-go="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>地図</button>
   <button data-go="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>使い方</button>
 </nav>
 
@@ -531,10 +542,33 @@ function renderStats(){
   const sc=items.filter(c=>c.overall);const av=sc.length?(sc.reduce((a,c)=>a+c.overall,0)/sc.length).toFixed(1):"－";
   $("stats").innerHTML=`<div class="stat"><b>${items.length}</b><span>お店</span></div><div class="stat"><b>${ps}</b><span>都道府県</span></div><div class="stat"><b>${av}</b><span>平均の総合</span></div>`;
 }
-function renderAll(){renderStats();renderList();renderMap();const u=auth.currentUser;$("guestNote").style.display=u&&u.isAnonymous?"block":"none"}
+let bigMap=null,cluster=null,fitted=false;
+function popupEl(c){const d=document.createElement("div");d.className="pop";const b=document.createElement("b");b.textContent=c.venue.name;
+  const m=document.createElement("div");m.className="note";m.textContent=[c.venue.genre,c.venue.area,fmtDate(c.visitedAt)].filter(Boolean).join("・");
+  const st=document.createElement("div");st.className="yolk";st.textContent=c.overall?starsTxt(c.overall)+" "+c.overall.toFixed(1):"評価なし";
+  const bt=document.createElement("button");bt.type="button";bt.textContent="くわしく見る";bt.onclick=()=>{bigMap.closePopup();openDetail(c.id)};
+  d.append(b,m,st,bt);return d}
+function renderBigMap(){
+  if(!window.L||!L.markerClusterGroup||!$("v-map").classList.contains("on"))return;
+  if(!bigMap){
+    bigMap=L.map("bigMap",{zoomControl:true}).setView([36.2,137.5],5);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(bigMap);
+    cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:45,spiderfyOnMaxZoom:true,
+      iconCreateFunction:g=>{const n=g.getChildCount();const z=n<10?34:n<100?42:50;return L.divIcon({html:String(n),className:"mk-c",iconSize:[z,z]})}});
+    bigMap.addLayer(cluster);
+  }
+  bigMap.invalidateSize();
+  cluster.clearLayers();
+  const pts=items.filter(c=>c.venue&&c.venue.lat!=null&&c.venue.lng!=null&&isFinite(c.venue.lat));
+  for(const c of pts){const mk=L.marker([c.venue.lat,c.venue.lng],{icon:L.divIcon({className:"mk",html:"",iconSize:[20,20]})});mk.bindPopup(()=>popupEl(c));cluster.addLayer(mk)}
+  const miss=items.length-pts.length;
+  $("mapNote").textContent="数字はチェックインした回数です。拡大するとお店ごとの印になり、押すと詳しく見られます。"+(miss?`（場所がわからない${miss}件は地図に出ていません。店名を手で入れた記録など）`:"");
+  if(pts.length&&!fitted){bigMap.fitBounds(L.latLngBounds(pts.map(c=>[c.venue.lat,c.venue.lng])),{padding:[30,30],maxZoom:15});fitted=true}
+}
+function renderAll(){renderStats();renderList();renderMap();renderBigMap();const u=auth.currentUser;$("guestNote").style.display=u&&u.isAnonymous?"block":"none"}
 
 /* ---- 画面切り替え ---- */
-function go(v){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===v));scrollTo(0,0)}
+function go(v){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));if(v==="map")setTimeout(renderBigMap,30);document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===v));scrollTo(0,0)}
 document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.go)});
 
 /* ---- 書き出し・読み込み ---- */
