@@ -112,6 +112,7 @@ nav button.on{color:var(--red)}
     <button class="primary wide" id="locBtn">現在地から近くのお店を探す</button>
     <p class="note" id="locMsg">見つからない時は、下に店名を入れてください。</p>
     <input id="shopQ" type="search" placeholder="候補から店名でさがす（例：らーめん）" autocomplete="off" style="display:none;margin-top:10px">
+    <p class="note" id="hpCredit" style="display:none"><a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a></p>
     <div class="shops" id="shops"></div>
     <label for="fName">店名</label>
     <input id="fName" placeholder="例：らーめん一番" autocomplete="off">
@@ -230,7 +231,7 @@ nav button.on{color:var(--red)}
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
     <p class="note">スウォームとボタン1つでつなぐ機能は、次の段階で作ります。</p>
   </div>
-  <p class="note">試作版（11月30日 版4）です。アプリ名「たべあと」は仮の名前です。<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版5）です。アプリ名「たべあと」は仮の名前です。<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
@@ -366,25 +367,42 @@ let found=[];
 /* 近くのお店：範囲1km。開いた時に先に探しておき、押したらすぐ出す */
 const RANGE=1000;let cache=null,running=null;
 const getPos=()=>new Promise((res,rej)=>{if(!navigator.geolocation)return rej(0);navigator.geolocation.getCurrentPosition(p=>res({la:p.coords.latitude,lo:p.coords.longitude}),rej,{enableHighAccuracy:false,maximumAge:60000,timeout:8000})});
-async function fetchShops(la,lo,rad){
-  const q=`[out:json][timeout:10];nwr(around:${rad},${la},${lo})["amenity"~"^(restaurant|cafe|fast_food|bar|pub|food_court|ice_cream|biergarten)$"]["name"];out center 200;`;
+const HP="https://script.google.com/macros/s/AKfycby068ZnvfIwswMAfZpeKS6YYwNqJi9rQhSYo4ARsGCt0K6OPiWWS5pCFZBrrXVheZmq/exec";
+const HPG={"居酒屋":"居酒屋","ダイニングバー・バル":"バー","バー・カクテル":"バー","和食":"和食","洋食":"洋食","イタリアン・フレンチ":"イタリアン","中華":"中華","焼肉・ホルモン":"焼肉","韓国料理":"韓国料理","アジア・エスニック料理":"エスニック","各国料理":"エスニック","ラーメン":"ラーメン","カフェ・スイーツ":"カフェ"};
+async function hpShops(la,lo,kw){
+  const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),12000);
+  try{const j=await (await fetch(`${HP}?lat=${la}&lng=${lo}&range=3${kw?"&keyword="+encodeURIComponent(kw):""}`,{signal:ctl.signal})).json();
+    if(!j||!j.ok||!Array.isArray(j.shops))throw 0;
+    return j.shops.map(s=>({name:String(s.name||""),lat:Number(s.lat),lng:Number(s.lng),hpId:s.id,d:distM(la,lo,Number(s.lat),Number(s.lng)),area:String(s.area||""),genre:HPG[s.genre]||guessGenre(s.name),pref:guessPref(s.address),src:"hp"}))}
+  finally{clearTimeout(tm)}
+}
+async function osmShops(la,lo,rad){
+  const q=`[out:json][timeout:20];nwr(around:${rad},${la},${lo})["amenity"~"^(restaurant|cafe|fast_food|bar|pub|food_court|ice_cream|biergarten)$"]["name"];out center 200;`;
   const EPS=["https://overpass-api.de/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"];
   const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),25000);
   const one=u=>fetch(u,{method:"POST",body:"data="+encodeURIComponent(q),signal:ctl.signal}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(j=>{if(!j||!Array.isArray(j.elements))throw 0;return j});
-  const placeP=fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${la}&lon=${lo}&zoom=14&accept-language=ja`).then(r=>r.json()).then(j=>{const a=j.address||{};return{pref:guessPref(a.province||a.state||j.display_name||""),area:a.city||a.town||a.village||a.suburb||""}}).catch(()=>({pref:"",area:""}));
-  let list=null;
-  try{const j=await Promise.any(EPS.map(one));list=j.elements}catch(e){}
-  clearTimeout(tm);ctl.abort();
-  const p=await placeP;
-  const shops=(list||[]).map(el=>{const lat=el.lat??el.center?.lat,lng=el.lon??el.center?.lon;if(lat==null)return null;
-    return{name:el.tags["name:ja"]||el.tags.name,lat,lng,osmId:el.type+"/"+el.id,d:distM(la,lo,lat,lng),area:el.tags["addr:city"]||el.tags["addr:suburb"]||p.area||"",genre:genreOf(el.tags),pref:p.pref}}).filter(Boolean).sort((a,b)=>a.d-b.d);
-  return{la,lo,rad,t:Date.now(),ok:!!list,shops,place:p};
+  try{const j=await Promise.any(EPS.map(one));
+    return j.elements.map(el=>{const lat=el.lat??el.center?.lat,lng=el.lon??el.center?.lon;if(lat==null)return null;
+      return{name:el.tags["name:ja"]||el.tags.name,lat,lng,osmId:el.type+"/"+el.id,d:distM(la,lo,lat,lng),area:el.tags["addr:city"]||el.tags["addr:suburb"]||"",genre:genreOf(el.tags),pref:"",src:"osm"}}).filter(Boolean)}
+  finally{clearTimeout(tm);ctl.abort()}
+}
+function mergeShops(a,b){
+  const out=a.slice();
+  for(const s of b){if(!out.some(x=>distM(x.lat,x.lng,s.lat,s.lng)<80&&(kana(x.name).includes(kana(s.name).slice(0,4))||kana(s.name).includes(kana(x.name).slice(0,4)))))out.push(s)}
+  return out.sort((x,y)=>x.d-y.d);
 }
 function prefetch(pos){
   if(running)return running;
   const posP=pos?Promise.resolve(pos):getPos().then(p=>{here=p;return p});
-  const small=posP.then(p=>fetchShops(p.la,p.lo,300));
-  const big=posP.then(p=>fetchShops(p.la,p.lo,RANGE)).then(r=>{if(r.ok)cache=r;return r});
+  const placeP=posP.then(p=>fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${p.la}&lon=${p.lo}&zoom=14&accept-language=ja`)).then(r=>r.json()).then(j=>{const a=j.address||{};return{pref:guessPref(a.province||a.state||j.display_name||""),area:a.city||a.town||a.village||a.suburb||""}}).catch(()=>({pref:"",area:""}));
+  const hpP=posP.then(p=>hpShops(p.la,p.lo).catch(()=>null));
+  const osmP=posP.then(p=>osmShops(p.la,p.lo,RANGE).catch(()=>null));
+  const mk=async(list,rad)=>{const p=await posP;const pl=await Promise.race([placeP,new Promise(r=>setTimeout(()=>r(null),1500))]);
+    const near=(list||[]).find(s=>s.pref);const place={pref:(pl&&pl.pref)||(near&&near.pref)||"",area:(pl&&pl.area)||(near&&near.area)||""};
+    (list||[]).forEach(s=>{if(!s.pref)s.pref=place.pref;if(!s.area)s.area=place.area});
+    return{la:p.la,lo:p.lo,rad,t:Date.now(),ok:!!list,shops:(list||[]).sort((x,y)=>x.d-y.d),place}};
+  const small=hpP.then(hp=>mk(hp,"hp"));
+  const big=Promise.all([hpP,osmP]).then(([hp,osm])=>mk(hp||osm?mergeShops(hp||[],osm||[]):null,RANGE)).then(r=>{if(r.ok)cache=r;return r});
   running={small,big};
   big.catch(()=>{}).finally(()=>{running=null});small.catch(()=>{});
   return running;
@@ -395,7 +413,10 @@ function renderShopList(){
   const list=found.map((f,i)=>[f,i]).filter(([f])=>!q||kana(f.name).includes(q)).slice(0,q?100:30);
   $("shops").innerHTML=list.length?list.map(([f,i])=>`<button type="button" class="shop" data-i="${i}"><span>${esc(f.name)}</span><small>約${f.d}m</small></button>`).join(""):(q?`<p class="note">「${esc($("shopQ").value)}」に合うお店は候補にありません。下に店名を入れてください。</p>`:"");
 }
-$("shopQ").addEventListener("input",()=>{if(!$("shops").querySelector(".chosen"))renderShopList()});
+let kwT=null;
+$("shopQ").addEventListener("input",()=>{if($("shops").querySelector(".chosen"))return;renderShopList();
+  clearTimeout(kwT);const q=$("shopQ").value.trim();if(q.length<2||!here)return;
+  kwT=setTimeout(async()=>{try{const add=await hpShops(here.la,here.lo,q);const before=found.length;found=mergeShops(found,add.filter(s=>!found.some(f=>f.hpId&&f.hpId===s.hpId)));if(found.length!==before&&$("shopQ").value.trim()===q&&!$("shops").querySelector(".chosen"))renderShopList()}catch(e){}},400)});
 let watchId=null;const autoOn=()=>localStorageGet("autoLoc")!=="off";
 function autoShow(r){if(r&&r.ok&&r.shops.length&&$("v-checkin").classList.contains("on")&&!editing&&!$("shops").querySelector(".chosen")&&!$("fName").value.trim())showShops(r)}
 function onPos(p){
@@ -413,7 +434,7 @@ $("autoTg").addEventListener("click",e=>{const b=e.target.closest("button");if(!
 function showShops(r){
   const msg=$("locMsg");
   if(r.place.pref)$("fPref").value=r.place.pref;if(r.place.area&&!$("fArea").value)$("fArea").value=r.place.area;renderLinks();
-  found=r.shops;$("shopQ").style.display=found.length?"block":"none";
+  found=r.shops;$("shopQ").style.display=found.length?"block":"none";$("hpCredit").style.display=found.some(f=>f.src==="hp")?"block":"none";
   renderShopList();
   msg.textContent=!r.ok?"お店の地図データが混み合っていて探せませんでした。もう一度押すか、店名を入れてください（都道府県は自動で入れました）。":found.length?"近い順です。お店を選んでください。なければ店名を入れてください。":"1km以内にお店が見つかりませんでした。店名を入れてください。";
 }
@@ -429,13 +450,13 @@ $("locBtn").addEventListener("click",async()=>{
   try{
     const first=await Promise.race([run.small,run.big]);
     if(first.rad===RANGE||!first.ok||!first.shops.length){showShops(first.rad===RANGE?first:await run.big);return}
-    showShops(first);$("locMsg").textContent="近い順です。1km以内のお店も読み込み中…";
+    showShops(first);$("locMsg").textContent="近い順です。地図データのお店も読み込み中…";
     run.big.then(r=>{if(!chosen())showShops(r.ok?r:first)}).catch(()=>{if(!chosen())showShops(first)});
   }catch(e){msg.textContent="現在地が使えませんでした。店名を入れてください。"}
 });
 $("shops").addEventListener("click",e=>{const b=e.target.closest(".shop");if(!b)return;const f=found[+b.dataset.i];
-  Object.assign(draft.venue,{name:f.name,lat:f.lat,lng:f.lng,osmId:f.osmId});$("fName").value=f.name;if(f.area)$("fArea").value=f.area;if(f.pref)$("fPref").value=f.pref;if(f.genre)$("fGenre").value=f.genre;
-  $("shops").innerHTML=`<div class="chosen"><strong>${esc(f.name)}</strong><small>約${f.d}m</small></div>`;$("shopQ").style.display="none";$("shopQ").value="";renderLinks()});
+  Object.assign(draft.venue,{name:f.name,lat:f.lat,lng:f.lng,osmId:f.osmId||null,hpId:f.hpId||null});$("fName").value=f.name;if(f.area)$("fArea").value=f.area;if(f.pref)$("fPref").value=f.pref;if(f.genre)$("fGenre").value=f.genre;
+  $("shops").innerHTML=`<div class="chosen"><strong>${esc(f.name)}</strong><small>約${f.d}m</small></div>`;$("shopQ").style.display="none";$("shopQ").value="";$("hpCredit").style.display="none";renderLinks()});
 
 $("saveBtn").addEventListener("click",async()=>{
   const name=$("fName").value.trim();
