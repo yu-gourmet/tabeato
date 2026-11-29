@@ -241,7 +241,7 @@ nav button.on{color:var(--red)}
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
     <p class="note">スウォームとボタン1つでつなぐ機能は、次の段階で作ります。</p>
   </div>
-  <p class="note">試作版（11月30日 版12）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版13）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
@@ -445,7 +445,6 @@ function showShops(r){
   found=r.shops;$("shopQ").style.display=found.length?"block":"none";
   renderShopList();
   msg.textContent=!r.ok?"お店の地図データが混み合っていて探せませんでした。もう一度押すか、店名を入れてください（都道府県は自動で入れました）。":found.length?"近い順です。お店を選んでください。なければ店名を入れてください。":"1km以内にお店が見つかりませんでした。店名を入れてください。";
-  if(r.ok&&r.rad===RANGE)msg.textContent+=r.osmOk?`（地図データから${r.osmAdd}件追加）`:"（地図データは今回取れませんでした）";
   if(r.acc>100)msg.textContent+=`（今の現在地は誤差が約${r.acc}mあります。少し待つと正確になり、自動で探し直します）`;
 }
 $("locBtn").addEventListener("click",async()=>{
