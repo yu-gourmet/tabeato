@@ -200,6 +200,12 @@ nav button.on{color:var(--red)}
     <button class="wide" id="logoutBtn" style="margin-top:8px;display:none">ログアウト</button>
   </div>
   <div class="card">
+    <h2 style="margin-top:0">現在地の自動さがし</h2>
+    <p class="note" style="margin-top:0">アプリを開いている間、現在地を見て近くのお店を先に探しておきます。チェックイン画面に候補が自動で出ます。移動したら探し直します。</p>
+    <div class="toggle" id="autoTg" style="margin-top:10px"><button data-v="on">オン</button><button data-v="off">オフ</button></div>
+    <p class="note">アプリを閉じている間（裏側）の位置は、ブラウザ版の仕組み上使えません。本物のアプリにした時に対応できます。</p>
+  </div>
+  <div class="card">
     <h2 style="margin-top:0">有料プラン（試作用）</h2>
     <p class="note" style="margin-top:0">有料プランでできること：お店から遠くてもチェックインできる、写真を4枚以上のせられる。</p>
     <div class="toggle" id="plan" style="margin-top:10px">
@@ -224,7 +230,7 @@ nav button.on{color:var(--red)}
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
     <p class="note">スウォームとボタン1つでつなぐ機能は、次の段階で作ります。</p>
   </div>
-  <p class="note">試作版です。アプリ名「たべあと」は仮の名前です。<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版3）です。アプリ名「たべあと」は仮の名前です。<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
@@ -374,9 +380,9 @@ async function fetchShops(la,lo,rad){
     return{name:el.tags["name:ja"]||el.tags.name,lat,lng,osmId:el.type+"/"+el.id,d:distM(la,lo,lat,lng),area:el.tags["addr:city"]||el.tags["addr:suburb"]||p.area||"",genre:genreOf(el.tags),pref:p.pref}}).filter(Boolean).sort((a,b)=>a.d-b.d);
   return{la,lo,rad,t:Date.now(),ok:!!list,shops,place:p};
 }
-function prefetch(){
+function prefetch(pos){
   if(running)return running;
-  const posP=getPos().then(p=>{here=p;return p});
+  const posP=pos?Promise.resolve(pos):getPos().then(p=>{here=p;return p});
   const small=posP.then(p=>fetchShops(p.la,p.lo,300));
   const big=posP.then(p=>fetchShops(p.la,p.lo,RANGE)).then(r=>{if(r.ok)cache=r;return r});
   running={small,big};
@@ -390,6 +396,20 @@ function renderShopList(){
   $("shops").innerHTML=list.length?list.map(([f,i])=>`<button type="button" class="shop" data-i="${i}"><span>${esc(f.name)}</span><small>約${f.d}m</small></button>`).join(""):(q?`<p class="note">「${esc($("shopQ").value)}」に合うお店は候補にありません。下に店名を入れてください。</p>`:"");
 }
 $("shopQ").addEventListener("input",()=>{if(!$("shops").querySelector(".chosen"))renderShopList()});
+let watchId=null;const autoOn=()=>localStorageGet("autoLoc")!=="off";
+function autoShow(r){if(r&&r.ok&&r.shops.length&&$("v-checkin").classList.contains("on")&&!editing&&!$("shops").querySelector(".chosen")&&!$("fName").value.trim())showShops(r)}
+function onPos(p){
+  here={la:p.coords.latitude,lo:p.coords.longitude};
+  if(running)return;
+  if(cache&&Date.now()-cache.t<300000&&distM(here.la,here.lo,cache.la,cache.lo)<150)return;
+  const run=prefetch(here);
+  run.small.then(r=>{if(!cache)autoShow(r)}).catch(()=>{});run.big.then(autoShow).catch(()=>{});
+}
+function startAuto(){if(watchId!=null||!navigator.geolocation||!autoOn())return;try{watchId=navigator.geolocation.watchPosition(onPos,()=>{},{enableHighAccuracy:false,maximumAge:30000,timeout:20000})}catch(e){}}
+function stopAuto(){if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&auth.currentUser){stopAuto();startAuto()}});
+$("autoTg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;localStorageSet("autoLoc",b.dataset.v);[...$("autoTg").children].forEach(x=>x.classList.toggle("on",x===b));if(b.dataset.v==="on"){startAuto();toast("自動さがしをオンにしました")}else{stopAuto();toast("自動さがしをオフにしました")}});
+[...$("autoTg").children].forEach(x=>x.classList.toggle("on",(x.dataset.v==="on")===autoOn()));
 function showShops(r){
   const msg=$("locMsg");
   if(r.place.pref)$("fPref").value=r.place.pref;if(r.place.area&&!$("fArea").value)$("fArea").value=r.place.area;renderLinks();
@@ -561,7 +581,7 @@ onAuthStateChanged(auth,async u=>{
   try{items=await store.list()}catch(e){toast("記録を読み込めませんでした")}
   renderAll();
 });
-try{navigator.permissions&&navigator.permissions.query({name:"geolocation"}).then(p=>{if(p.state==="granted")prefetch().catch(()=>{})}).catch(()=>{})}catch(e){}
+startAuto();
 $("linkBtn").addEventListener("click",async()=>{
   const pv=new GoogleAuthProvider();
   try{await linkWithPopup(auth.currentUser,pv);setWho(auth.currentUser);renderAll();toast("グーグルとつなぎました")}
