@@ -87,8 +87,8 @@ button{font:inherit;font-weight:700;cursor:pointer;border-radius:12px;min-height
 .pref.v2{background:color-mix(in srgb,var(--red) 50%,var(--bg));border-color:transparent}
 .pref.v3{background:var(--red);color:#fff;border-color:transparent}
 .pref small{font-size:13px;margin-left:4px}
-nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:6}
-nav button{border:0;background:none;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--sub);padding:6px 2px;min-height:54px}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:6}
+nav button{border:0;background:none;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--sub);padding:6px 2px;min-height:54px}
 nav button svg{width:24px;height:24px}
 nav button.on{color:var(--red)}
 .view{display:none}.view.on{display:block}
@@ -98,6 +98,7 @@ nav button.on{color:var(--red)}
 .gallery{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:10px 0}
 .gallery img{flex:none;width:78%;max-width:360px;aspect-ratio:1;object-fit:cover;border-radius:14px;scroll-snap-align:start}
 .how{margin:14px 0 0;padding-left:1.4em;display:grid;gap:12px}.how li{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px;align-items:center}.how svg{width:110px;height:auto}.how li:nth-child(3) svg{width:150px}@media(max-width:380px){.how li{grid-template-columns:1fr}}
+#fMap{height:58vh;min-height:320px;border-radius:16px;overflow:hidden;isolation:isolate;border:1px solid var(--line);background:var(--soft)}
 #bigMap{height:58vh;min-height:320px;border-radius:16px;overflow:hidden;isolation:isolate;border:1px solid var(--line);background:var(--soft)}
 .mk{background:#d9381e;border:3px solid #fff;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.45)}
 .mk-c{display:grid!important;place-items:center;background:#f08a1c;color:#fff;font:900 15px/1 "Zen Maru Gothic",sans-serif;border:3px solid #fff;border-radius:999px;box-shadow:0 1px 5px rgba(0,0,0,.35)}
@@ -184,6 +185,42 @@ nav button.on{color:var(--red)}
   <div id="prefMap"></div>
 </section>
 
+<section class="view" id="v-friends">
+  <h1>友達</h1>
+  <div class="card soft">
+    <label for="myName" style="margin-top:0">あなたの表示名（友達に見える名前）</label>
+    <div class="row"><input id="myName" maxlength="20" placeholder="例：ゆう"><button id="saveName" style="flex:0 0 auto">保存</button></div>
+  </div>
+  <div id="fMain">
+    <div class="toggle" id="fTabs"><button data-t="tl" class="on">タイムライン</button><button data-t="list">友達一覧</button></div>
+    <div id="fTl" style="margin-top:14px"></div>
+    <div id="fList" style="margin-top:14px;display:none">
+      <div class="card">
+        <h2 style="margin-top:0">友達を追加</h2>
+        <button class="primary wide" id="inviteBtn">招待コードをつくる</button>
+        <p class="note" id="inviteOut">コードを作って友達に送ると、友達がそのコードを入れるだけで友達になれます。</p>
+        <label for="codeIn">友達からもらった招待コードを入れる</label>
+        <div class="row"><input id="codeIn" maxlength="12" placeholder="例：K7QX2M9P" autocapitalize="characters" autocomplete="off"><button id="codeBtn" style="flex:0 0 auto">追加</button></div>
+      </div>
+      <div id="friendsBox"></div>
+    </div>
+  </div>
+  <div id="fOne" style="display:none">
+    <button id="fBack">← 友達一覧にもどる</button>
+    <h2 id="frName" style="font-size:24px"></h2>
+    <div class="row">
+      <div><label for="fqPref">都道府県</label><select id="fqPref"></select></div>
+      <div><label for="fqGenre">ジャンル</label><select id="fqGenre"></select></div>
+      <div><label for="fqSort">並べ方</label><select id="fqSort"><option value="new">新しい順</option><option value="score">総合が高い順</option></select></div>
+    </div>
+    <div class="toggle" id="fOneTabs" style="margin-top:12px"><button data-t="list" class="on">記録</button><button data-t="map">地図</button></div>
+    <div id="fOneList" style="margin-top:12px"></div>
+    <div id="fMap" style="display:none;margin-top:12px"></div>
+    <button class="wide" id="fUnfriend" style="margin-top:16px">友達をやめる</button>
+  </div>
+  <p class="note" style="margin-top:16px">友達に見えるのは、チェックインの時に「友達」か「全公開」を選んだ記録だけです。「自分だけ」の記録は見えません。</p>
+</section>
+
 <section class="view" id="v-data">
   <h1>使い方・データ</h1>
   <div class="card soft" id="howto">
@@ -241,7 +278,7 @@ nav button.on{color:var(--red)}
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
     <p class="note">スウォームとボタン1つでつなぐ機能は、次の段階で作ります。</p>
   </div>
-  <p class="note">試作版（11月30日 版14）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版15）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
@@ -249,6 +286,7 @@ nav button.on{color:var(--red)}
   <button data-go="checkin" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>チェックイン</button>
   <button data-go="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>記録</button>
   <button data-go="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>地図</button>
+  <button data-go="friends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.6.1 4.6 1.8 5.3 4.9"/></svg>友達</button>
   <button data-go="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>使い方</button>
 </nav>
 
@@ -265,7 +303,7 @@ nav button.on{color:var(--red)}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut, signInAnonymously, linkWithPopup, linkWithRedirect, signInWithCredential } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, collection, doc, getDocs, getDoc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, collection, doc, getDocs, getDoc, setDoc, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyCicOOXWOFWf5VoGxO51-S-xoR0KKnlzVM",authDomain:"grume-app-80293.firebaseapp.com",projectId:"grume-app-80293",storageBucket:"grume-app-80293.firebasestorage.app",messagingSenderId:"259231912313",appId:"1:259231912313:web:1f9e4cb87cd51841061fa8",measurementId:"G-2NXGTE3YVL"};
 const fbApp=initializeApp(firebaseConfig);const auth=getAuth(fbApp);
 let fdb;try{fdb=initializeFirestore(fbApp,{localCache:persistentLocalCache()})}catch(e){fdb=initializeFirestore(fbApp,{})}
@@ -309,7 +347,7 @@ async function photo(id){if(phCache.has(id))return phCache.get(id);if(!store)ret
 
 /* ---- チェックイン入力 ---- */
 let draft, editing=null;
-function blank(){return{id:uid(),schema:SCHEMA,source:"manual",venue:{name:"",pref:"",area:"",genre:"",lat:null,lng:null,osmId:null,swarmId:null},ratings:{taste:0,mood:0,staff:0,value:0},overall:0,overallManual:false,note:"",photoIds:[],visibility:"private",anonymous:true,locationChecked:false,visitedAt:new Date().toISOString(),createdAt:"",updatedAt:""}}
+function blank(){return{id:uid(),schema:SCHEMA,source:"manual",venue:{name:"",pref:"",area:"",genre:"",lat:null,lng:null,osmId:null,swarmId:null},ratings:{taste:0,mood:0,staff:0,value:0},overall:0,overallManual:false,note:"",photoIds:[],visibility:localStorageGet("lastVis")||"private",anonymous:true,locationChecked:false,visitedAt:new Date().toISOString(),createdAt:"",updatedAt:""}}
 let newPhotos=[];
 const localDT=iso=>{const d=new Date(iso);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
 function calcOverall(){if(draft.overallManual)return draft.overall;const v=Object.values(draft.ratings).filter(x=>x>0);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:0}
@@ -486,7 +524,7 @@ $("saveBtn").addEventListener("click",async()=>{
     if(editing){for(const id of editing.photoIds)if(!draft.photoIds.includes(id))await store.delPhoto(id)}
     await store.put(draft);
     items=items.filter(x=>x.id!==draft.id);items.push(draft);
-    if(draft.venue.pref)localStorageSet("lastPref",draft.venue.pref);
+    if(draft.venue.pref)localStorageSet("lastPref",draft.venue.pref);localStorageSet("lastVis",draft.visibility);
     if(editing)toast("直しました");else{const n=visitInfo().nth(draft.id);toast(n>1?`このお店は${n}回目のチェックインです`:"はじめてのお店です！チェックインしました")}
     editing=null;loadForm(blank());renderAll();go("list");
   }catch(err){toast(err&&err.code==="quota_exceeded"?"保存できる量がいっぱいです":"保存できませんでした。もう一度押してください")}
@@ -559,10 +597,10 @@ function renderStats(){
   $("stats").innerHTML=`<div class="stat"><b>${items.length}</b><span>お店</span></div><div class="stat"><b>${ps}</b><span>都道府県</span></div><div class="stat"><b>${av}</b><span>平均の総合</span></div>`;
 }
 let bigMap=null,cluster=null,fitted=false;
-function popupEl(c){const d=document.createElement("div");d.className="pop";const b=document.createElement("b");b.textContent=c.venue.name;
+function popupEl(c,friend){const d=document.createElement("div");d.className="pop";const b=document.createElement("b");b.textContent=c.venue.name;
   const m=document.createElement("div");m.className="note";m.textContent=[c.venue.genre,c.venue.area,fmtDate(c.visitedAt)].filter(Boolean).join("・");
   const st=document.createElement("div");st.className="yolk";st.textContent=c.overall?starsTxt(c.overall)+" "+c.overall.toFixed(1):"評価なし";
-  const bt=document.createElement("button");bt.type="button";bt.textContent="くわしく見る";bt.onclick=()=>{bigMap.closePopup();openDetail(c.id)};
+  const bt=document.createElement("button");bt.type="button";bt.textContent="くわしく見る";bt.onclick=()=>{(friend?fMapObj:bigMap).closePopup();friend?openFriendDetail(c):openDetail(c.id)};
   d.append(b,m,st,bt);return d}
 function renderBigMap(){
   if(!window.L||!L.markerClusterGroup||!$("v-map").classList.contains("on"))return;
@@ -584,7 +622,7 @@ function renderBigMap(){
 function renderAll(){renderStats();renderList();renderMap();renderBigMap();const u=auth.currentUser;$("guestNote").style.display=u&&u.isAnonymous?"block":"none"}
 
 /* ---- 画面切り替え ---- */
-function go(v){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));if(v==="map")setTimeout(renderBigMap,30);document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===v));scrollTo(0,0)}
+function go(v){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));if(v==="map")setTimeout(renderBigMap,30);if(v==="friends")openFriendsTab();document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===v));scrollTo(0,0)}
 document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.go)});
 
 /* ---- 書き出し・読み込み ---- */
@@ -630,11 +668,125 @@ $("plan").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)
 /* ---- 起動 ---- */
 const opt=a=>`<option value="">${a}</option>`+PREFS.map(([p])=>`<option>${p}</option>`).join("");
 $("fPref").innerHTML=opt("選ぶ");$("qPref").innerHTML=opt("すべて");
-const gopt=a=>`<option value="">${a}</option>`+GENRES.map(g=>`<option>${g}</option>`).join("");$("fGenre").innerHTML=gopt("選ぶ");$("qGenre").innerHTML=gopt("すべて");
+const gopt=a=>`<option value="">${a}</option>`+GENRES.map(g=>`<option>${g}</option>`).join("");$("fGenre").innerHTML=gopt("選ぶ");$("qGenre").innerHTML=gopt("すべて");$("fqGenre").innerHTML=gopt("すべて");$("fqPref").innerHTML=opt("すべて");
 paid=localStorageGet("plan")==="paid";[...$("plan").children].forEach(x=>x.classList.toggle("on",(x.dataset.v==="paid")===paid));
 editing=null;loadForm(blank());renderAll();
 $("howTabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;[...$("howTabs").children].forEach(x=>x.classList.toggle("on",x===b));$("how-ios").style.display=b.dataset.h==="ios"?"":"none";$("how-and").style.display=b.dataset.h==="and"?"":"none"});
 if(/android/i.test(navigator.userAgent))$("howTabs").children[1].click();
+/* ---- 友達 ---- */
+const pairId=(a,b)=>a<b?a+"_"+b:b+"_"+a;
+let friends=[],friendsLoaded=false,fTimeline=[],fOne=[],fOneShown=[],curFriend=null,fMapObj=null,fCluster=null,myProfile=null,tlLimit=50,fLimit=50;
+const fCache=new Map(),fPh=new Map();
+async function loadProfile(u){try{const p=await getDoc(doc(fdb,"profiles",u.uid));myProfile=p.exists()?p.data():null}catch(e){myProfile=null}$("myName").value=(myProfile&&myProfile.name)||""}
+$("saveName").addEventListener("click",async()=>{const n=$("myName").value.trim();if(!n){toast("名前を入れてください");return}
+  try{await setDoc(doc(fdb,"profiles",auth.currentUser.uid),{name:n,updatedAt:new Date().toISOString()});myProfile={name:n};toast("保存しました")}catch(e){toast("保存できませんでした")}});
+function needName(){if(myProfile&&myProfile.name)return false;toast("先に「あなたの表示名」を保存してください");$("myName").focus();return true}
+async function loadFriends(){
+  const me=auth.currentUser&&auth.currentUser.uid;if(!me)return;
+  try{const qs=await getDocs(query(collection(fdb,"friendships"),where("members","array-contains",me)));
+    friends=await Promise.all(qs.docs.map(async d=>{const other=d.data().members.find(x=>x!==me);let name="名前なし";
+      try{const p=await getDoc(doc(fdb,"profiles",other));if(p.exists()&&p.data().name)name=String(p.data().name)}catch(e){}
+      return{uid:other,name,pid:d.id}}));
+    friends.sort((a,b)=>a.name.localeCompare(b.name,"ja"));
+  }catch(e){friends=[]}
+  friendsLoaded=true;renderFriendList();
+}
+async function friendItems(f,force){
+  if(!force&&fCache.has(f.uid))return fCache.get(f.uid);
+  let list=[];try{const qs=await getDocs(query(collection(fdb,"users",f.uid,"checkins"),where("visibility","in",["friends","public"])));list=qs.docs.map(d=>({...d.data(),_f:f}))}catch(e){}
+  fCache.set(f.uid,list);return list;
+}
+async function fPhoto(uid,id){const k=uid+"/"+id;if(fPh.has(k))return fPh.get(k);try{const p=await getDoc(doc(fdb,"users",uid,"photos",id));const d=p.exists()?p.data().data:null;fPh.set(k,d);return d}catch(e){return null}}
+function fItemHtml(c,i,showName){
+  return `<button class="item card" data-fi="${i}"><span class="thumb" data-fph="${esc((c.photoIds||[])[0]||"")}" data-fu="${esc(c._f.uid)}">${esc((c.venue.name||"？")[0])}</span><span>${showName?`<span class="m"><b style="color:var(--red)">${esc(c._f.name)}</b> さん</span><br>`:""}<b class="t">${esc(c.venue.name)}</b><span class="m">${esc(c.venue.pref||"")}${c.venue.genre?"・"+esc(c.venue.genre):""}　${fmtDate(c.visitedAt)}</span><br><span class="yolk">${starsTxt(c.overall)}</span>${c.overall?` <span class="m">${Number(c.overall).toFixed(1)}</span>`:""}</span></button>`;
+}
+function loadThumbs(root){for(const el of root.querySelectorAll("[data-fph]")){const id=el.dataset.fph;if(!id)continue;fPhoto(el.dataset.fu,id).then(src=>{if(src){el.innerHTML="";const im=new Image();im.src=src;im.alt="";el.appendChild(im)}})}}
+async function openFriendsTab(){if(!friendsLoaded){$("fTl").innerHTML=`<p class="note">読み込み中…</p>`;await loadFriends()}if($("fTl").style.display!=="none")renderTimeline()}
+async function renderTimeline(){
+  if(!friends.length){$("fTl").innerHTML=`<div class="card soft">まだ友達がいません。「友達一覧」から招待コードで友達を追加しましょう。</div>`;return}
+  if(!fTimeline.length)$("fTl").innerHTML=`<p class="note">読み込み中…</p>`;
+  fTimeline=(await Promise.all(friends.map(f=>friendItems(f)))).flat().sort((a,b)=>String(b.visitedAt).localeCompare(String(a.visitedAt)));
+  if(!fTimeline.length){$("fTl").innerHTML=`<div class="card soft">友達の記録はまだありません。</div>`;return}
+  $("fTl").innerHTML=fTimeline.slice(0,tlLimit).map((c,i)=>fItemHtml(c,i,true)).join("")+(fTimeline.length>tlLimit?`<button class="wide" id="tlMore">もっと見る（残り${fTimeline.length-tlLimit}件）</button>`:"");
+  loadThumbs($("fTl"));
+}
+function renderFriendList(){
+  $("friendsBox").innerHTML=friends.length?`<h2>友達（${friends.length}人）</h2>`+friends.map((f,i)=>`<button class="item card" data-fr="${i}" style="grid-template-columns:48px 1fr"><span class="thumb" style="width:48px;height:48px;border-radius:50%">${esc(f.name[0]||"？")}</span><span><b class="t">${esc(f.name)}</b><span class="m">押すと記録と地図を見られます</span></span></button>`).join(""):`<p class="note">まだ友達がいません。</p>`;
+}
+async function openFriendDetail(c){
+  const r=RATES.filter(([k])=>c.ratings&&c.ratings[k]).map(([k,l])=>`<div class="rate"><span>${l}</span><span class="yolk">${starsTxt(c.ratings[k])}</span></div>`).join("");
+  const q=encodeURIComponent((c.venue.name+" "+(c.venue.pref||"")).trim());
+  sheet(`<p class="note" style="margin:0"><b style="color:var(--red)">${esc(c._f.name)}</b> さんの記録</p><h1 style="margin-top:4px">${esc(c.venue.name)}</h1><p class="note">${esc(c.venue.pref||"")}${c.venue.area?"・"+esc(c.venue.area):""}${c.venue.genre?"・"+esc(c.venue.genre):""}　${fmtDate(c.visitedAt)}</p>
+  <div class="gallery" id="gal"></div>
+  ${c.overall?`<div class="rate total" style="border:0"><span>総合</span><span><span class="yolk">${starsTxt(c.overall)}</span> <b>${Number(c.overall).toFixed(1)}</b></span></div>`:""}${r}
+  ${c.note?`<p style="white-space:pre-wrap">${esc(c.note)}</p>`:""}
+  <div class="links"><a href="https://tabelog.com/rstLst/?sw=${encodeURIComponent(c.venue.name)}" target="_blank" rel="noopener">食べログで見る</a><a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">グーグルマップで見る</a></div>
+  <button class="wide" data-close style="margin-top:12px">閉じる</button>`);
+  for(const pid of c.photoIds||[]){const src=await fPhoto(c._f.uid,pid);if(src&&$("gal")){const im=new Image();im.src=src;im.alt="";$("gal").appendChild(im)}}
+}
+async function openFriend(f){
+  curFriend=f;$("fMain").style.display="none";$("fOne").style.display="block";$("frName").textContent=f.name+" さん";
+  $("fqPref").value="";$("fqGenre").value="";$("fqSort").value="new";fLimit=50;
+  [...$("fOneTabs").children].forEach(x=>x.classList.toggle("on",x.dataset.t==="list"));$("fOneList").style.display="";$("fMap").style.display="none";
+  $("fOneList").innerHTML=`<p class="note">読み込み中…</p>`;scrollTo(0,0);
+  fOne=await friendItems(f,true);renderFriendOne();
+}
+function renderFriendOne(){
+  const pf=$("fqPref").value,gf=$("fqGenre").value,so=$("fqSort").value;
+  const a=fOne.filter(c=>(!pf||c.venue.pref===pf)&&(!gf||(c.venue.genre||"")===gf));
+  a.sort(so==="score"?(x,y)=>(y.overall||0)-(x.overall||0):(x,y)=>String(y.visitedAt).localeCompare(String(x.visitedAt)));
+  fOneShown=a;
+  $("fOneList").innerHTML=a.length?`<p class="note">${a.length}件</p>`+a.slice(0,fLimit).map((c,i)=>fItemHtml(c,i,false)).join("")+(a.length>fLimit?`<button class="wide" id="fMore">もっと見る（残り${a.length-fLimit}件）</button>`:""):`<div class="card soft">見られる記録がありません。</div>`;
+  loadThumbs($("fOneList"));
+  if($("fMap").style.display!=="none")renderFriendMap();
+}
+function renderFriendMap(){
+  if(!window.L||!L.markerClusterGroup)return;
+  if(!fMapObj){
+    fMapObj=L.map("fMap",{zoomControl:true}).setView([36.2,137.5],5);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(fMapObj);
+    fCluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:45,spiderfyOnMaxZoom:true,
+      iconCreateFunction:g=>{const n=g.getChildCount();const z=n<10?34:n<100?42:50;return L.divIcon({html:String(n),className:"mk-c",iconSize:[z,z]})}});
+    fMapObj.addLayer(fCluster);
+  }
+  setTimeout(()=>{fMapObj.invalidateSize();fMapObj.fitBounds([[30.5,128.5],[45.6,146]])},50);
+  fCluster.clearLayers();
+  for(const c of fOneShown){if(c.venue.lat==null||!isFinite(c.venue.lat))continue;const mk=L.marker([c.venue.lat,c.venue.lng],{icon:L.divIcon({className:"mk",html:"",iconSize:[20,20]})});mk.bindPopup(()=>popupEl(c,true));fCluster.addLayer(mk)}
+}
+$("fTabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;[...$("fTabs").children].forEach(x=>x.classList.toggle("on",x===b));
+  $("fTl").style.display=b.dataset.t==="tl"?"":"none";$("fList").style.display=b.dataset.t==="list"?"":"none";if(b.dataset.t==="tl")renderTimeline();else renderFriendList()});
+$("fOneTabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;[...$("fOneTabs").children].forEach(x=>x.classList.toggle("on",x===b));
+  const m=b.dataset.t==="map";$("fOneList").style.display=m?"none":"";$("fMap").style.display=m?"":"none";if(m)renderFriendMap()});
+$("fBack").addEventListener("click",()=>{curFriend=null;$("fOne").style.display="none";$("fMain").style.display="";scrollTo(0,0)});
+["fqPref","fqGenre","fqSort"].forEach(id=>$(id).addEventListener("change",()=>{fLimit=50;renderFriendOne()}));
+$("friendsBox").addEventListener("click",e=>{const b=e.target.closest("[data-fr]");if(b)openFriend(friends[+b.dataset.fr])});
+$("fTl").addEventListener("click",e=>{if(e.target.closest("#tlMore")){tlLimit+=50;renderTimeline();return}const b=e.target.closest("[data-fi]");if(b)openFriendDetail(fTimeline[+b.dataset.fi])});
+$("fOneList").addEventListener("click",e=>{if(e.target.closest("#fMore")){fLimit+=50;renderFriendOne();return}const b=e.target.closest("[data-fi]");if(b)openFriendDetail(fOneShown[+b.dataset.fi])});
+$("inviteBtn").addEventListener("click",async()=>{
+  if(needName())return;
+  const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let code="";for(const x of crypto.getRandomValues(new Uint32Array(8)))code+=A[x%A.length];
+  try{await setDoc(doc(fdb,"invites",code),{owner:auth.currentUser.uid,createdAt:new Date().toISOString()});
+    $("inviteOut").innerHTML=`招待コード：<b style="font-size:24px;letter-spacing:2px;color:var(--red)">${code}</b><br>このコードを友達に送って、友達の「たべあと」の「友達」→「友達一覧」で入れてもらってください。`;
+    try{await navigator.clipboard.writeText(code);toast("コードをコピーしました")}catch(e){}
+  }catch(e){toast("コードを作れませんでした")}
+});
+$("codeBtn").addEventListener("click",async()=>{
+  if(needName())return;
+  const code=$("codeIn").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");if(code.length<6){toast("コードを確かめてください");return}
+  const me=auth.currentUser.uid;
+  try{
+    const iv=await getDoc(doc(fdb,"invites",code));if(!iv.exists()){toast("そのコードは見つかりません");return}
+    const owner=iv.data().owner;if(owner===me){toast("自分のコードです。友達に送ってください");return}
+    if(!friendsLoaded)await loadFriends();
+    if(friends.some(f=>f.uid===owner)){toast("もう友達です");return}
+    await setDoc(doc(fdb,"friendships",pairId(me,owner)),{members:[me,owner].sort(),token:code,createdAt:new Date().toISOString()});
+    $("codeIn").value="";toast("友達になりました！");fCache.clear();fTimeline=[];await loadFriends();
+  }catch(e){toast("追加できませんでした")}
+});
+$("fUnfriend").addEventListener("click",()=>{const f=curFriend;if(!f)return;
+  sheet(`<h2 style="margin-top:0">${esc(f.name)} さんと友達をやめますか？</h2><p>おたがいの記録が見えなくなります。</p><div class="row"><button data-close>やめない</button><button class="primary" id="ufYes">友達をやめる</button></div>`);
+  $("ufYes").onclick=async()=>{try{await deleteDoc(doc(fdb,"friendships",f.pid));closeSheet();toast("友達をやめました");fCache.delete(f.uid);fTimeline=[];$("fBack").click();await loadFriends();renderFriendList()}catch(e){toast("できませんでした")}};
+});
 function setWho(u){
   const g=u&&!u.isAnonymous;
   $("who").textContent=g?(u.displayName||u.email||""):"ゲスト";
@@ -646,7 +798,7 @@ onAuthStateChanged(auth,async u=>{
   if(!u){store=null;items=[];phCache.clear();renderAll();
     try{await signInAnonymously(auth)}catch(e){$("login").classList.add("on")}
     return}
-  $("login").classList.remove("on");store=fbStore(u.uid);setWho(u);
+  $("login").classList.remove("on");store=fbStore(u.uid);setWho(u);friendsLoaded=false;fCache.clear();friends=[];loadProfile(u);
   try{items=await store.list()}catch(e){toast("記録を読み込めませんでした")}
   renderAll();
 });
