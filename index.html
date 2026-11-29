@@ -105,6 +105,18 @@ nav button.on{color:var(--red)}
 .pop{display:grid;gap:4px;min-width:170px;font-family:"Zen Maru Gothic",sans-serif}.pop b{font-size:16px}.pop button{min-height:40px;margin-top:4px;background:#d9381e;color:#fff;border:0}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:10;white-space:nowrap}
 .toast.on{opacity:1}
+.celeb{position:fixed;inset:0;z-index:30;background:var(--red);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;overflow:auto}
+.celeb.on{display:flex;animation:cIn .35s ease-out}
+@keyframes cIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.celeb .ok{width:84px;height:84px;border-radius:50%;background:#fff;color:var(--red);display:grid;place-items:center;font-size:48px;font-weight:900;margin-bottom:14px}
+.celeb h1{color:#fff;font-size:30px;margin:0 0 6px}
+.celeb .shop{font-size:20px;font-weight:700;margin:0 0 22px;word-break:break-all}
+.celeb .stats{display:grid;gap:10px;width:100%;max-width:360px}
+.celeb .st{background:rgba(255,255,255,.16);border-radius:16px;padding:12px 16px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;text-align:left}
+.celeb .st b{font-size:30px;font-weight:900;white-space:nowrap}
+.celeb .st small{font-size:16px;font-weight:700}
+.celeb button{margin-top:22px;background:#fff;color:var(--red);border:0;border-radius:999px;padding:14px 40px;font-size:17px;font-weight:800}
+@media (prefers-reduced-motion:reduce){.celeb.on{animation:none}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
@@ -278,7 +290,7 @@ nav button.on{color:var(--red)}
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
     <p class="note">スウォームとボタン1つでつなぐ機能は、次の段階で作ります。</p>
   </div>
-  <p class="note">試作版（11月30日 版15）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版16）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
@@ -299,6 +311,7 @@ nav button.on{color:var(--red)}
 </div></div>
 <div class="dlg" id="dlg"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
+<div class="celeb" id="celeb" role="dialog" aria-modal="true" aria-label="チェックインしました"></div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
@@ -525,7 +538,7 @@ $("saveBtn").addEventListener("click",async()=>{
     await store.put(draft);
     items=items.filter(x=>x.id!==draft.id);items.push(draft);
     if(draft.venue.pref)localStorageSet("lastPref",draft.venue.pref);localStorageSet("lastVis",draft.visibility);
-    if(editing)toast("直しました");else{const n=visitInfo().nth(draft.id);toast(n>1?`このお店は${n}回目のチェックインです`:"はじめてのお店です！チェックインしました")}
+    if(editing)toast("直しました");else showCeleb(draft);
     editing=null;loadForm(blank());renderAll();go("list");
   }catch(err){toast(err&&err.code==="quota_exceeded"?"保存できる量がいっぱいです":"保存できませんでした。もう一度押してください")}
   $("saveBtn").disabled=false;
@@ -535,6 +548,19 @@ $("cancelEdit").addEventListener("click",()=>{editing=null;loadForm(blank())});
 /* ---- 記録一覧 ---- */
 const fmtDate=iso=>{const d=new Date(iso);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`};
 const starsTxt=v=>v?"★".repeat(Math.round(v))+"☆".repeat(5-Math.round(v)):"";
+function showCeleb(d){
+  const ord=[...items].sort((a,b)=>a.visitedAt.localeCompare(b.visitedAt)||String(a.createdAt).localeCompare(String(b.createdAt)));
+  const rank=f=>{let n=0;for(const c of ord){if(f(c))n++;if(c.id===d.id)break}return n};
+  const all=rank(()=>true),v=d.venue,shopN=visitInfo().nth(d.id);
+  const st=(label,n)=>`<div class="st"><span>${label}</span><b>${n}<small> 回目</small></b></div>`;
+  let h=st("チェックイン",all);
+  if(v.genre)h+=st(esc(v.genre),rank(c=>c.venue.genre===v.genre));
+  if(v.pref)h+=st(esc(v.pref),rank(c=>c.venue.pref===v.pref));
+  h+=shopN>1?st("このお店",shopN):`<div class="st"><span>このお店</span><b><small>はじめて！</small></b></div>`;
+  const el=$("celeb");el.innerHTML=`<div class="ok">✓</div><h1>チェックインしました！</h1><p class="shop">${esc(v.name)}</p><div class="stats">${h}</div><button id="celebOk">OK</button>`;
+  el.classList.add("on");$("celebOk").focus();
+  $("celebOk").onclick=()=>el.classList.remove("on");
+}
 function visitInfo(){
   const groups=[],nth=new Map(),grp=new Map();
   const same=(g,v)=>(v.hpId&&g.hp.has(v.hpId))||(v.osmId&&g.osm.has(v.osmId))||(v.swarmId&&g.sw.has(v.swarmId))||
