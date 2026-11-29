@@ -230,7 +230,7 @@ nav button.on{color:var(--red)}
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
     <p class="note">スウォームとボタン1つでつなぐ機能は、次の段階で作ります。</p>
   </div>
-  <p class="note">試作版（11月30日 版7）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版8）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
@@ -365,7 +365,7 @@ function localStorageSet(k,v){try{localStorage.setItem("tabeato:"+k,v)}catch(e){
 let found=[];
 /* 近くのお店：範囲1km。開いた時に先に探しておき、押したらすぐ出す */
 const RANGE=1000;let cache=null,running=null;
-const getPos=()=>new Promise((res,rej)=>{if(!navigator.geolocation)return rej(0);navigator.geolocation.getCurrentPosition(p=>res({la:p.coords.latitude,lo:p.coords.longitude,acc:Math.round(p.coords.accuracy||0)}),rej,{enableHighAccuracy:true,maximumAge:15000,timeout:10000})});
+const getPos=()=>new Promise((res,rej)=>{if(!navigator.geolocation)return rej(0);navigator.geolocation.getCurrentPosition(p=>res({la:p.coords.latitude,lo:p.coords.longitude,acc:Math.round(p.coords.accuracy||0)}),rej,{enableHighAccuracy:false,maximumAge:60000,timeout:8000})});
 const HP="https://script.google.com/macros/s/AKfycby068ZnvfIwswMAfZpeKS6YYwNqJi9rQhSYo4ARsGCt0K6OPiWWS5pCFZBrrXVheZmq/exec";
 const HPG={"居酒屋":"居酒屋","ダイニングバー・バル":"バー","バー・カクテル":"バー","和食":"和食","洋食":"洋食","イタリアン・フレンチ":"イタリアン","中華":"中華","焼肉・ホルモン":"焼肉","韓国料理":"韓国料理","アジア・エスニック料理":"エスニック","各国料理":"エスニック","ラーメン":"ラーメン","カフェ・スイーツ":"カフェ"};
 async function hpShops(la,lo,kw){
@@ -376,14 +376,11 @@ async function hpShops(la,lo,kw){
   finally{clearTimeout(tm)}
 }
 async function osmShops(la,lo,rad){
-  const q=`[out:json][timeout:20];nwr(around:${rad},${la},${lo})["amenity"~"^(restaurant|cafe|fast_food|bar|pub|food_court|ice_cream|biergarten)$"]["name"];out center 200;`;
-  const EPS=["https://overpass-api.de/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"];
-  const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),25000);
-  const one=u=>fetch(u,{method:"POST",body:"data="+encodeURIComponent(q),signal:ctl.signal}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(j=>{if(!j||!Array.isArray(j.elements))throw 0;return j});
-  try{const j=await Promise.any(EPS.map(one));
-    return j.elements.map(el=>{const lat=el.lat??el.center?.lat,lng=el.lon??el.center?.lon;if(lat==null)return null;
-      return{name:el.tags["name:ja"]||el.tags.name,lat,lng,osmId:el.type+"/"+el.id,d:distM(la,lo,lat,lng),area:el.tags["addr:city"]||el.tags["addr:suburb"]||"",genre:genreOf(el.tags),pref:"",src:"osm"}}).filter(Boolean)}
-  finally{clearTimeout(tm);ctl.abort()}
+  const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),45000);
+  try{const j=await (await fetch(`${HP}?osm=1&lat=${la}&lng=${lo}&rad=${rad}`,{signal:ctl.signal})).json();
+    if(!j||!j.ok||!Array.isArray(j.shops))throw 0;
+    return j.shops.map(s=>({name:String(s.name||""),lat:Number(s.lat),lng:Number(s.lng),osmId:s.id,d:distM(la,lo,Number(s.lat),Number(s.lng)),area:String(s.city||""),genre:genreOf({amenity:s.amenity,cuisine:s.cuisine}),pref:"",src:"osm"})).filter(s=>s.d<=rad)}
+  finally{clearTimeout(tm)}
 }
 function mergeShops(a,b){
   const out=a.slice();
