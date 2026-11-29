@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="たべあと">
 <title>たべあと</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
@@ -88,6 +91,7 @@ nav button.on{color:var(--red)}
 .sheet{background:var(--bg);width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px max(4vw,16px) calc(20px + env(safe-area-inset-bottom))}
 .gallery{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:10px 0}
 .gallery img{flex:none;width:78%;max-width:360px;aspect-ratio:1;object-fit:cover;border-radius:14px;scroll-snap-align:start}
+.how{margin:14px 0 0;padding-left:1.4em;display:grid;gap:12px}.how li{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px;align-items:center}.how svg{width:110px;height:auto}.how li:nth-child(3) svg{width:150px}@media(max-width:380px){.how li{grid-template-columns:1fr}}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:10;white-space:nowrap}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -147,6 +151,7 @@ nav button.on{color:var(--red)}
 
 <section class="view" id="v-list">
   <h1>行ったお店</h1>
+  <p class="warn" id="guestNote" style="display:none"><b>ご注意：</b>今はゲスト（ログインなし）で使っています。スマホのブラウザで「履歴とデータを消去」をしたり、スマホを買い替えたりすると、記録が消えます。<br>消えないようにしたい時は「使い方」→「グーグルとつなぐ」を押してください。ホーム画面に追加して使うのもおすすめです（やり方も「使い方」にあります）。</p>
   <div class="stats" id="stats"></div>
   <div class="row">
     <div><label for="qPref">都道府県</label><select id="qPref"></select></div>
@@ -166,12 +171,30 @@ nav button.on{color:var(--red)}
 </section>
 
 <section class="view" id="v-data">
-  <h1>データ</h1>
+  <h1>使い方・データ</h1>
+  <div class="card soft" id="howto">
+    <h2 style="margin-top:0">ホーム画面に追加して使う（おすすめ）</h2>
+    <p class="note" style="margin-top:0">アプリのように1回押すだけで開けます。記録も消えにくくなります。</p>
+    <div class="toggle" id="howTabs" style="margin-top:10px"><button data-h="ios" class="on">アイフォン</button><button data-h="and">アンドロイド</button></div>
+    <ol class="how" id="how-ios">
+      <li><span>必ず<b>サファリ</b>でこのページを開く</span><svg viewBox="0 0 120 60" aria-hidden="true"><rect x="2" y="2" width="116" height="56" rx="10" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/><circle cx="60" cy="30" r="18" fill="none" stroke="#1a7cf5" stroke-width="3"/><path d="M60 16 L64 30 L60 44 L56 30Z" fill="#e0402a"/><path d="M60 30 L64 30 L60 44Z" fill="#cfd6df"/></svg></li>
+      <li><span>画面の下にある<b>共有ボタン</b>（四角から矢印が出ているマーク）を押す</span><svg viewBox="0 0 120 60" aria-hidden="true"><rect x="2" y="2" width="116" height="56" rx="10" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/><path d="M50 26 H44 V50 H76 V26 H70" fill="none" stroke="#1a7cf5" stroke-width="3" stroke-linejoin="round"/><path d="M60 40 V10 M51 19 L60 10 L69 19" fill="none" stroke="#1a7cf5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></li>
+      <li><span>下にずらして<b>「ホーム画面に追加」</b>を押す</span><svg viewBox="0 0 220 60" aria-hidden="true"><rect x="2" y="2" width="216" height="56" rx="10" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/><text x="14" y="36" font-size="15" fill="var(--ink)">ホーム画面に追加</text><rect x="176" y="18" width="26" height="26" rx="6" fill="none" stroke="var(--ink)" stroke-width="2.5"/><path d="M189 24 V38 M182 31 H196" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/></svg></li>
+      <li><span>右上の<b>「追加」</b>を押す。ホーム画面に「たべあと」が出たら完了</span><svg viewBox="0 0 120 60" aria-hidden="true"><rect x="2" y="2" width="116" height="56" rx="10" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/><rect x="40" y="10" width="40" height="40" rx="10" fill="#fff" stroke="#d9381e" stroke-width="2"/><circle cx="60" cy="30" r="13" fill="none" stroke="#d9381e" stroke-width="2.5"/><text x="60" y="35" text-anchor="middle" font-size="13" font-weight="900" fill="#d9381e">食</text></svg></li>
+    </ol>
+    <ol class="how" id="how-and" style="display:none">
+      <li><span><b>クローム</b>でこのページを開く</span><svg viewBox="0 0 120 60" aria-hidden="true"><rect x="2" y="2" width="116" height="56" rx="10" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/><circle cx="60" cy="30" r="19" fill="#e0402a"/><path d="M60 30 L76.5 39.5 A19 19 0 0 1 43.5 39.5Z" fill="#2da44e"/><path d="M60 30 L60 11 A19 19 0 0 1 76.5 39.5Z" fill="#f2b705"/><circle cx="60" cy="30" r="8" fill="#1a7cf5" stroke="#fff" stroke-width="3"/></svg></li>
+      <li><span>右上の<b>「︙」</b>（点が3つ縦に並んだマーク）を押す</span><svg viewBox="0 0 120 60" aria-hidden="true"><rect x="2" y="2" width="116" height="56" rx="10" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/><circle cx="60" cy="16" r="4" fill="var(--ink)"/><circle cx="60" cy="30" r="4" fill="var(--ink)"/><circle cx="60" cy="44" r="4" fill="var(--ink)"/></svg></li>
+      <li><span><b>「ホーム画面に追加」</b>（または「アプリをインストール」）を押す</span><svg viewBox="0 0 220 60" aria-hidden="true"><rect x="2" y="2" width="216" height="56" rx="10" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/><rect x="14" y="16" width="18" height="28" rx="4" fill="none" stroke="var(--ink)" stroke-width="2.5"/><text x="44" y="36" font-size="15" fill="var(--ink)">ホーム画面に追加</text></svg></li>
+      <li><span><b>「追加」</b>を押す。ホーム画面に「たべあと」が出たら完了</span><svg viewBox="0 0 120 60" aria-hidden="true"><rect x="2" y="2" width="116" height="56" rx="10" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/><rect x="40" y="10" width="40" height="40" rx="10" fill="#fff" stroke="#d9381e" stroke-width="2"/><circle cx="60" cy="30" r="13" fill="none" stroke="#d9381e" stroke-width="2.5"/><text x="60" y="35" text-anchor="middle" font-size="13" font-weight="900" fill="#d9381e">食</text></svg></li>
+    </ol>
+  </div>
   <div class="card">
     <h2 style="margin-top:0">アカウント</h2>
-    <p>ログイン中：<b id="who"></b></p>
-    <p class="note">記録はクラウドに保存されます。スマホを変えても消えません。</p>
-    <button class="wide" id="logoutBtn" style="margin-top:8px">ログアウト</button>
+    <p id="whoLine">ログイン中：<b id="who"></b></p>
+    <p class="note" id="whoNote"></p>
+    <button class="primary wide" id="linkBtn" style="margin-top:8px;display:none">グーグルとつなぐ（引き継ぎ用）</button>
+    <button class="wide" id="logoutBtn" style="margin-top:8px;display:none">ログアウト</button>
   </div>
   <div class="card">
     <h2 style="margin-top:0">有料プラン（試作用）</h2>
@@ -206,10 +229,10 @@ nav button.on{color:var(--red)}
   <button data-go="checkin" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>チェックイン</button>
   <button data-go="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>記録</button>
   <button data-go="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>制覇</button>
-  <button data-go="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>データ</button>
+  <button data-go="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>使い方</button>
 </nav>
 
-<div class="dlg on" id="login" style="align-items:center"><div class="sheet" style="border-radius:20px;max-width:420px;text-align:center;margin:16px">
+<div class="dlg" id="login" style="align-items:center"><div class="sheet" style="border-radius:20px;max-width:420px;text-align:center;margin:16px">
   <svg viewBox="0 0 40 40" width="72" height="72" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#d9381e" stroke-width="3"/><circle cx="20" cy="20" r="12" fill="none" stroke="#d9381e" stroke-width="1.5"/><text x="20" y="26" text-anchor="middle" font-size="15" font-weight="900" fill="#d9381e">食</text></svg>
   <h1 style="margin:8px 0">たべあと</h1>
   <p>行ったお店を、星と写真で残していく手帳。</p>
@@ -221,7 +244,7 @@ nav button.on{color:var(--red)}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut, signInAnonymously, linkWithPopup, linkWithRedirect, signInWithCredential } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, collection, doc, getDocs, getDoc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyCicOOXWOFWf5VoGxO51-S-xoR0KKnlzVM",authDomain:"grume-app-80293.firebaseapp.com",projectId:"grume-app-80293",storageBucket:"grume-app-80293.firebasestorage.app",messagingSenderId:"259231912313",appId:"1:259231912313:web:1f9e4cb87cd51841061fa8",measurementId:"G-2NXGTE3YVL"};
 const fbApp=initializeApp(firebaseConfig);const auth=getAuth(fbApp);
@@ -435,7 +458,7 @@ function renderStats(){
   const sc=items.filter(c=>c.overall);const av=sc.length?(sc.reduce((a,c)=>a+c.overall,0)/sc.length).toFixed(1):"－";
   $("stats").innerHTML=`<div class="stat"><b>${items.length}</b><span>お店</span></div><div class="stat"><b>${ps}</b><span>都道府県</span></div><div class="stat"><b>${av}</b><span>平均の総合</span></div>`;
 }
-function renderAll(){renderStats();renderList();renderMap()}
+function renderAll(){renderStats();renderList();renderMap();const u=auth.currentUser;$("guestNote").style.display=u&&u.isAnonymous?"block":"none"}
 
 /* ---- 画面切り替え ---- */
 function go(v){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===v));scrollTo(0,0)}
@@ -487,13 +510,43 @@ $("fPref").innerHTML=opt("選ぶ");$("qPref").innerHTML=opt("すべて");
 const gopt=a=>`<option value="">${a}</option>`+GENRES.map(g=>`<option>${g}</option>`).join("");$("fGenre").innerHTML=gopt("選ぶ");$("qGenre").innerHTML=gopt("すべて");
 paid=localStorageGet("plan")==="paid";[...$("plan").children].forEach(x=>x.classList.toggle("on",(x.dataset.v==="paid")===paid));
 editing=null;loadForm(blank());renderAll();
+$("howTabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;[...$("howTabs").children].forEach(x=>x.classList.toggle("on",x===b));$("how-ios").style.display=b.dataset.h==="ios"?"":"none";$("how-and").style.display=b.dataset.h==="and"?"":"none"});
+if(/android/i.test(navigator.userAgent))$("howTabs").children[1].click();
+function setWho(u){
+  const g=u&&!u.isAnonymous;
+  $("who").textContent=g?(u.displayName||u.email||""):"ゲスト";
+  $("whoNote").textContent=g?"記録はグーグルのアカウントに保存されます。スマホを変えても消えません。":"ログインなしで使っています。スマホのブラウザで「履歴とデータを消去」をしたり、スマホを買い替えたりすると、記録が消えます。消えないようにしたい時は、下の「グーグルとつなぐ」を押してください。";
+  $("linkBtn").style.display=g?"none":"block";$("logoutBtn").style.display=g?"block":"none";
+  $("status").innerHTML=g?"<b>クラウド</b>に保存中":"ゲストで利用中";
+}
 onAuthStateChanged(auth,async u=>{
-  if(!u){store=null;items=[];phCache.clear();$("login").classList.add("on");$("status").textContent="";renderAll();return}
-  $("login").classList.remove("on");store=fbStore(u.uid);
-  $("status").innerHTML="<b>クラウド</b>に保存中";$("who").textContent=u.displayName||u.email||"";
+  if(!u){store=null;items=[];phCache.clear();renderAll();
+    try{await signInAnonymously(auth)}catch(e){$("login").classList.add("on")}
+    return}
+  $("login").classList.remove("on");store=fbStore(u.uid);setWho(u);
   try{items=await store.list()}catch(e){toast("記録を読み込めませんでした")}
   renderAll();
 });
+$("linkBtn").addEventListener("click",async()=>{
+  const pv=new GoogleAuthProvider();
+  try{await linkWithPopup(auth.currentUser,pv);setWho(auth.currentUser);renderAll();toast("グーグルとつなぎました")}
+  catch(e){
+    const code=(e&&e.code)||"";
+    if(code==="auth/credential-already-in-use"){
+      try{
+        const cred=GoogleAuthProvider.credentialFromError(e);
+        const old=items.slice(),ph=[];
+        for(const c of old)for(const id of c.photoIds){const d=await photo(id);if(d)ph.push({id,checkinId:c.id,data:d})}
+        await signInWithCredential(auth,cred);
+        const st=fbStore(auth.currentUser.uid);
+        for(const p of ph)await st.putPhoto(p);for(const c of old)await st.put(c);
+        store=st;items=await st.list();setWho(auth.currentUser);renderAll();toast("記録をグーグルのアカウントにまとめました");
+      }catch(e2){toast("つなげませんでした")}
+    }else if(/popup-blocked|operation-not-supported/.test(code)){try{await linkWithRedirect(auth.currentUser,pv)}catch(e3){toast("つなげませんでした")}}
+    else if(!/popup-closed-by-user|cancelled-popup-request/.test(code))toast("つなげませんでした");
+  }
+});
+
 </script>
 </body>
 </html>
