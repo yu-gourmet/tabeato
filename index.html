@@ -241,7 +241,7 @@ nav button.on{color:var(--red)}
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
     <p class="note">スウォームとボタン1つでつなぐ機能は、次の段階で作ります。</p>
   </div>
-  <p class="note">試作版（11月30日 版9）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版10）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
@@ -487,7 +487,7 @@ $("saveBtn").addEventListener("click",async()=>{
     await store.put(draft);
     items=items.filter(x=>x.id!==draft.id);items.push(draft);
     if(draft.venue.pref)localStorageSet("lastPref",draft.venue.pref);
-    toast(editing?"直しました":"チェックインしました");
+    if(editing)toast("直しました");else{const n=visitInfo().nth(draft.id);toast(n>1?`このお店は${n}回目のチェックインです`:"はじめてのお店です！チェックインしました")}
     editing=null;loadForm(blank());renderAll();go("list");
   }catch(err){toast(err&&err.code==="quota_exceeded"?"保存できる量がいっぱいです":"保存できませんでした。もう一度押してください")}
   $("saveBtn").disabled=false;
@@ -497,14 +497,27 @@ $("cancelEdit").addEventListener("click",()=>{editing=null;loadForm(blank())});
 /* ---- 記録一覧 ---- */
 const fmtDate=iso=>{const d=new Date(iso);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`};
 const starsTxt=v=>v?"★".repeat(Math.round(v))+"☆".repeat(5-Math.round(v)):"";
+function visitInfo(){
+  const groups=[],nth=new Map(),grp=new Map();
+  const same=(g,v)=>(v.hpId&&g.hp.has(v.hpId))||(v.osmId&&g.osm.has(v.osmId))||(v.swarmId&&g.sw.has(v.swarmId))||
+    (kana(v.name)===g.name&&(g.pref===""||!v.pref||g.pref===v.pref)&&(g.lat==null||v.lat==null||distM(g.lat,g.lng,v.lat,v.lng)<200));
+  for(const c of [...items].sort((a,b)=>a.visitedAt.localeCompare(b.visitedAt))){
+    const v=c.venue;let g=groups.find(x=>same(x,v));
+    if(!g){g={name:kana(v.name),pref:v.pref||"",lat:v.lat??null,lng:v.lng??null,hp:new Set(),osm:new Set(),sw:new Set(),n:0};groups.push(g)}
+    if(v.hpId)g.hp.add(v.hpId);if(v.osmId)g.osm.add(v.osmId);if(v.swarmId)g.sw.add(v.swarmId);if(g.lat==null&&v.lat!=null){g.lat=v.lat;g.lng=v.lng}
+    g.n++;nth.set(c.id,g.n);grp.set(c.id,g);
+  }
+  return{nth:id=>nth.get(id)||1,total:id=>(grp.get(id)||{n:1}).n};
+}
 async function renderList(){
   const pf=$("qPref").value,gf=$("qGenre").value,t=$("qText").value.trim().toLowerCase(),s=$("qSort").value;
   let a=items.filter(c=>(!pf||c.venue.pref===pf)&&(!gf||(c.venue.genre||"")===gf)&&(!t||(c.venue.name+" "+c.note+" "+c.venue.area).toLowerCase().includes(t)));
   const by={new:(x,y)=>y.visitedAt.localeCompare(x.visitedAt),old:(x,y)=>x.visitedAt.localeCompare(y.visitedAt),score:(x,y)=>(y.overall||0)-(x.overall||0),pref:(x,y)=>(prefIdx(x.venue.pref)+99*!x.venue.pref)-(prefIdx(y.venue.pref)+99*!y.venue.pref)||y.visitedAt.localeCompare(x.visitedAt),genre:(x,y)=>{const gi=c=>{const i=GENRES.indexOf(c.venue.genre);return i<0?99:i};return gi(x)-gi(y)||y.visitedAt.localeCompare(x.visitedAt)}};
   a.sort(by[s]);
+  const vi=visitInfo();
   if(!items.length){$("list").innerHTML=`<div class="card soft">まだ記録がありません。最初のお店をチェックインしてみましょう。</div>`;return}
   if(!a.length){$("list").innerHTML=`<div class="card soft">合う記録がありません。</div>`;return}
-  $("list").innerHTML=a.map(c=>`<button class="item card" data-id="${esc(c.id)}"><span class="thumb" data-ph="${esc(c.photoIds[0]||"")}">${esc((c.venue.name||"？")[0])}</span><span><b class="t">${esc(c.venue.name)}</b><span class="m">${esc(c.venue.pref||"県なし")}${c.venue.area?"・"+esc(c.venue.area):""}${c.venue.genre?"・"+esc(c.venue.genre):""}　${fmtDate(c.visitedAt)}</span><br><span class="yolk">${starsTxt(c.overall)}</span>${c.overall?` <span class="m">${c.overall.toFixed(1)}</span>`:""}</span></button>`).join("");
+  $("list").innerHTML=a.map(c=>`<button class="item card" data-id="${esc(c.id)}"><span class="thumb" data-ph="${esc(c.photoIds[0]||"")}">${esc((c.venue.name||"？")[0])}</span><span><b class="t">${esc(c.venue.name)}</b><span class="m">${esc(c.venue.pref||"県なし")}${c.venue.area?"・"+esc(c.venue.area):""}${c.venue.genre?"・"+esc(c.venue.genre):""}　${fmtDate(c.visitedAt)}　<b style="color:var(--red)">${vi.nth(c.id)}回目</b></span><br><span class="yolk">${starsTxt(c.overall)}</span>${c.overall?` <span class="m">${c.overall.toFixed(1)}</span>`:""}</span></button>`).join("");
   for(const el of $("list").querySelectorAll("[data-ph]")){const id=el.dataset.ph;if(!id)continue;photo(id).then(src=>{if(src){el.innerHTML="";const i=new Image();i.src=src;i.alt="";el.appendChild(i)}})}
 }
 ["qPref","qGenre","qSort"].forEach(id=>$(id).addEventListener("change",renderList));$("qText").addEventListener("input",renderList);
@@ -516,8 +529,8 @@ $("dlg").addEventListener("click",e=>{if(e.target.id==="dlg"||e.target.closest("
 async function openDetail(id){
   const c=items.find(x=>x.id===id);if(!c)return;
   const r=RATES.filter(([k])=>c.ratings[k]).map(([k,l])=>`<div class="rate"><span>${l}</span><span class="yolk">${starsTxt(c.ratings[k])}</span></div>`).join("");
-  const q=encodeURIComponent((c.venue.name+" "+(c.venue.pref||"")).trim());
-  sheet(`<h1 style="margin-top:0">${esc(c.venue.name)}</h1><p class="note">${esc(c.venue.pref||"県なし")}${c.venue.area?"・"+esc(c.venue.area):""}${c.venue.genre?"・"+esc(c.venue.genre):""}　${fmtDate(c.visitedAt)}　${({private:"自分だけ",friends:"友達",public:"全公開"})[c.visibility]||"自分だけ"}${c.locationChecked?"　お店で確認済み":""}</p>
+  const q=encodeURIComponent((c.venue.name+" "+(c.venue.pref||"")).trim());const vi=visitInfo();
+  sheet(`<h1 style="margin-top:0">${esc(c.venue.name)}</h1><p style="margin:-6px 0 6px;font-weight:700;color:var(--red)">このお店 ${vi.nth(c.id)}回目のチェックイン（合計${vi.total(c.id)}回）</p><p class="note">${esc(c.venue.pref||"県なし")}${c.venue.area?"・"+esc(c.venue.area):""}${c.venue.genre?"・"+esc(c.venue.genre):""}　${fmtDate(c.visitedAt)}　${({private:"自分だけ",friends:"友達",public:"全公開"})[c.visibility]||"自分だけ"}${c.locationChecked?"　お店で確認済み":""}</p>
   <div class="gallery" id="gal"></div>
   ${c.overall?`<div class="rate total" style="border:0"><span>総合</span><span><span class="yolk">${starsTxt(c.overall)}</span> <b>${c.overall.toFixed(1)}</b></span></div>`:""}${r}
   ${c.note?`<p style="white-space:pre-wrap">${esc(c.note)}</p>`:""}
