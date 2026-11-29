@@ -241,7 +241,7 @@ nav button.on{color:var(--red)}
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
     <p class="note">スウォームとボタン1つでつなぐ機能は、次の段階で作ります。</p>
   </div>
-  <p class="note">試作版（11月30日 版10）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版11）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
@@ -389,8 +389,8 @@ async function hpShops(la,lo,kw){
 async function osmShops(la,lo,rad){
   const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),45000);
   try{const j=await (await fetch(`${HP}?osm=1&lat=${la}&lng=${lo}&rad=${rad}`,{signal:ctl.signal})).json();
-    if(!j||!j.ok||!Array.isArray(j.shops))throw 0;
-    return j.shops.map(s=>({name:String(s.name||""),lat:Number(s.lat),lng:Number(s.lng),osmId:s.id,d:distM(la,lo,Number(s.lat),Number(s.lng)),area:String(s.city||""),genre:genreOf({amenity:s.amenity,cuisine:s.cuisine}),pref:"",src:"osm"})).filter(s=>s.d<=rad)}
+    if(!j||!j.ok||!Array.isArray(j.rows))throw 0;
+    return j.rows.map(r=>({name:String(r[0]||""),lat:Number(r[1]),lng:Number(r[2]),osmId:String(r[6]||""),d:distM(la,lo,Number(r[1]),Number(r[2])),area:String(r[5]||""),genre:genreOf({amenity:r[3],cuisine:r[4]}),pref:"",src:"osm"})).filter(s=>s.d<=rad)}
   finally{clearTimeout(tm)}
 }
 function mergeShops(a,b){
@@ -409,7 +409,7 @@ function prefetch(pos){
     (list||[]).forEach(s=>{if(!s.pref)s.pref=place.pref;if(!s.area)s.area=place.area});
     return{la:p.la,lo:p.lo,acc:p.acc||0,rad,t:Date.now(),ok:!!list,shops:(list||[]).sort((x,y)=>x.d-y.d),place}};
   const small=hpP.then(hp=>mk(hp,"hp"));
-  const big=Promise.all([hpP,osmP]).then(([hp,osm])=>mk(hp||osm?mergeShops(hp||[],osm||[]):null,RANGE)).then(r=>{if(r.ok)cache=r;return r});
+  const big=Promise.all([hpP,osmP]).then(async([hp,osm])=>{const r=await mk(hp||osm?mergeShops(hp||[],osm||[]):null,RANGE);r.osmOk=!!osm;r.osmAdd=r.shops.filter(x=>x.src==="osm").length;return r}).then(r=>{if(r.ok)cache=r;return r});
   running={small,big};
   big.catch(()=>{}).finally(()=>{running=null});small.catch(()=>{});
   return running;
@@ -445,6 +445,7 @@ function showShops(r){
   found=r.shops;$("shopQ").style.display=found.length?"block":"none";
   renderShopList();
   msg.textContent=!r.ok?"お店の地図データが混み合っていて探せませんでした。もう一度押すか、店名を入れてください（都道府県は自動で入れました）。":found.length?"近い順です。お店を選んでください。なければ店名を入れてください。":"1km以内にお店が見つかりませんでした。店名を入れてください。";
+  if(r.ok&&r.rad===RANGE)msg.textContent+=r.osmOk?`（地図データから${r.osmAdd}件追加）`:"（地図データは今回取れませんでした）";
   if(r.acc>100)msg.textContent+=`（今の現在地は誤差が約${r.acc}mあります。少し待つと正確になり、自動で探し直します）`;
 }
 $("locBtn").addEventListener("click",async()=>{
