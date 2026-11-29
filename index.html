@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>たべあと</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 気さくで温かい、自分だけの食べ歩き手帳
+   IDEA: 店の判子を集めていく「食べ歩き手帳」
+   PICTURE: 入力そのものが主役。制覇画面は47の判子が埋まっていく
+   COLOUR and TYPE: 白地、朱色（判子）、卵黄色（星）。丸ゴシック
+   LAYOUT: 1列、下に4つの切り替え。スマホ優先 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#15110f);--ink:light-dark(#1d1a17,#f3ece6);--sub:light-dark(#6f645d,#b5a89f);
+--red:light-dark(#d9381e,#ff6a4d);--redsoft:light-dark(#fde9e4,#3a1f19);--yolk:#f2b705;
+--line:light-dark(#eadfd8,#3a302b);--soft:light-dark(#fbf5f1,#201916)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip;padding-bottom:84px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px max(4vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:22px}
+.logo svg{width:34px;height:34px}
+.status{font-size:13px;color:var(--sub);text-align:right}
+.status b{color:var(--red)}
+main{max-width:640px;margin:0 auto;padding:18px max(4vw,16px)}
+h1{font-size:28px;line-height:1.15;margin:4px 0 14px;text-wrap:balance}
+h2{font-size:18px;margin:22px 0 10px}
+.card{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--bg);margin-bottom:14px}
+.soft{background:var(--soft)}
+label{display:block;font-size:14px;font-weight:700;margin:12px 0 6px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;min-height:46px}
+textarea{min-height:96px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--red) 45%,transparent);outline-offset:1px}
+button{font:inherit;font-weight:700;cursor:pointer;border-radius:12px;min-height:46px;padding:10px 16px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.primary{background:var(--red);border-color:var(--red);color:#fff}
+.wide{width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 140px}
+.note{font-size:13px;color:var(--sub);margin:6px 0 0}
+.warn{background:var(--redsoft);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:14px}
+.shops{display:grid;gap:8px;margin-top:10px}
+.shop{text-align:left;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.shop small{color:var(--sub);font-weight:500;white-space:nowrap}
+.chosen{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--redsoft);border-radius:14px;padding:12px 14px;margin-top:10px}
+.chosen strong{font-size:18px}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.links a{color:var(--red);font-weight:700;font-size:14px;border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;text-decoration:none}
+.rate{display:grid;grid-template-columns:6.5em 1fr;align-items:center;gap:4px 8px;margin:6px 0}
+.rate span{font-weight:700;font-size:15px}
+.stars{display:flex;gap:2px}
+.stars button{border:0;background:none;padding:0;min-height:44px;width:44px;font-size:30px;line-height:1;color:var(--line)}
+.stars button.on{color:var(--yolk)}
+.total{border-top:1px dashed var(--line);margin-top:8px;padding-top:8px}
+.total .num{font-size:30px;font-weight:900;color:var(--red)}
+.photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.ph{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--soft);border:1.5px dashed var(--line);display:grid;place-items:center;font-size:13px;color:var(--sub)}
+.ph img{width:100%;height:100%;object-fit:cover}
+.ph button{position:absolute;top:4px;right:4px;min-height:32px;width:32px;padding:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;border:0}
+.toggle{display:flex;gap:8px;flex-wrap:wrap}
+.toggle button{flex:1 1 120px}
+.toggle button.on{border-color:var(--red);color:var(--red);background:var(--redsoft)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.stat{background:var(--soft);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-size:24px;color:var(--red);white-space:nowrap}
+.stat span{font-size:13px;color:var(--sub)}
+.item{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;text-align:left;width:100%;margin-bottom:8px;padding:10px}
+.thumb{width:64px;height:64px;border-radius:12px;background:var(--redsoft);overflow:hidden;display:grid;place-items:center;color:var(--red);font-weight:900;font-size:22px}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.item .t{font-size:17px;display:block}
+.item .m{font-size:13px;color:var(--sub);font-weight:500}
+.yolk{color:var(--yolk);letter-spacing:1px}
+.big{font-size:clamp(44px,12vw,64px);font-weight:900;color:var(--red);line-height:1}
+.region{margin:14px 0 6px;font-size:14px;color:var(--sub);font-weight:700}
+.prefs{display:flex;flex-wrap:wrap;gap:6px}
+.pref{min-height:44px;padding:8px 10px;border-radius:12px;font-size:15px;border:1.5px solid var(--line)}
+.pref.v1{background:color-mix(in srgb,var(--red) 22%,var(--bg));border-color:transparent}
+.pref.v2{background:color-mix(in srgb,var(--red) 50%,var(--bg));border-color:transparent}
+.pref.v3{background:var(--red);color:#fff;border-color:transparent}
+.pref small{font-size:13px;margin-left:4px}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:6}
+nav button{border:0;background:none;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--sub);padding:6px 2px;min-height:54px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--red)}
+.view{display:none}.view.on{display:block}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.dlg.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px max(4vw,16px) calc(20px + env(safe-area-inset-bottom))}
+.gallery{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:10px 0}
+.gallery img{flex:none;width:78%;max-width:360px;aspect-ratio:1;object-fit:cover;border-radius:14px;scroll-snap-align:start}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:10;white-space:nowrap}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#d9381e" stroke-width="3"/><circle cx="20" cy="20" r="12" fill="none" stroke="#d9381e" stroke-width="1.5"/><text x="20" y="26" text-anchor="middle" font-size="15" font-weight="900" fill="#d9381e">食</text></svg>たべあと</div>
+  <div class="status" id="status">準備中…</div>
+</header>
+
+<main>
+<section class="view on" id="v-checkin">
+  <h1 id="formTitle">どこで食べた？</h1>
+  <div class="card">
+    <button class="primary wide" id="locBtn">現在地から近くのお店を探す</button>
+    <p class="note" id="locMsg">見つからない時は、下に店名を入れてください。</p>
+    <div class="shops" id="shops"></div>
+    <label for="fName">店名</label>
+    <input id="fName" placeholder="例：らーめん一番" autocomplete="off">
+    <div class="row">
+      <div><label for="fPref">都道府県</label><select id="fPref"></select></div>
+      <div><label for="fArea">地域（なくてもOK）</label><input id="fArea" placeholder="例：渋谷"></div>
+    </div>
+    <label for="fGenre">ジャンル</label>
+    <select id="fGenre"></select>
+    <div class="links" id="extLinks"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">評価（なくてもOK）</h2>
+    <div id="rates"></div>
+    <div class="rate total"><span>総合</span><div><span class="num" id="totalNum">－</span> <span class="note" id="totalNote">4つの平均を自動で出します</span><div class="stars" id="totalStars"></div></div></div>
+  </div>
+
+  <div class="card">
+    <label for="fNote" style="margin-top:0">口コミ・メモ</label>
+    <textarea id="fNote" placeholder="頼んだもの、また行きたいか、など"></textarea>
+    <label>写真（1回3枚まで）</label>
+    <div class="photos" id="photos"></div>
+    <input type="file" id="fPhoto" accept="image/*" multiple hidden>
+    <p class="note">写真は自動で小さくして保存します。4枚以上は有料プランにする予定。</p>
+    <label for="fDate">行った日時</label>
+    <input type="datetime-local" id="fDate">
+    <label>だれに見せる？</label>
+    <div class="toggle" id="vis">
+      <button data-v="private" class="on">自分だけ</button>
+      <button data-v="friends">友達</button>
+      <button data-v="public">全公開</button>
+    </div>
+    <p class="note">評価は匿名です。全公開でも名前は出ません（友達には名前つきで見えます）。</p>
+  </div>
+  <p class="warn" id="farMsg" style="display:none"></p>
+  <button class="primary wide" id="saveBtn">チェックインする</button>
+  <button class="wide" id="cancelEdit" style="margin-top:8px;display:none">直すのをやめる</button>
+</section>
+
+<section class="view" id="v-list">
+  <h1>行ったお店</h1>
+  <div class="stats" id="stats"></div>
+  <div class="row">
+    <div><label for="qPref">都道府県</label><select id="qPref"></select></div>
+    <div><label for="qGenre">ジャンル</label><select id="qGenre"></select></div>
+    <div><label for="qSort">並べ方</label><select id="qSort"><option value="new">新しい順</option><option value="old">古い順</option><option value="score">総合が高い順</option><option value="pref">都道府県順</option><option value="genre">ジャンル順</option></select></div>
+  </div>
+  <label for="qText">さがす</label>
+  <input id="qText" placeholder="店名やメモの言葉">
+  <div id="list" style="margin-top:14px"></div>
+</section>
+
+<section class="view" id="v-map">
+  <h1>都道府県 制覇</h1>
+  <div class="card soft" style="display:flex;align-items:flex-end;gap:12px"><span class="big" id="conq">0</span><span style="font-size:20px;font-weight:700">/ 47 都道府県</span></div>
+  <p class="note">色が濃いほど、たくさん行っています。押すとその県の記録を見られます。</p>
+  <div id="prefMap"></div>
+</section>
+
+<section class="view" id="v-data">
+  <h1>データ</h1>
+  <div class="card">
+    <h2 style="margin-top:0">アカウント</h2>
+    <p>ログイン中：<b id="who"></b></p>
+    <p class="note">記録はクラウドに保存されます。スマホを変えても消えません。</p>
+    <button class="wide" id="logoutBtn" style="margin-top:8px">ログアウト</button>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">有料プラン（試作用）</h2>
+    <p class="note" style="margin-top:0">有料プランでできること：お店から遠くてもチェックインできる、写真を4枚以上のせられる。</p>
+    <div class="toggle" id="plan" style="margin-top:10px">
+      <button data-v="free" class="on">無料</button>
+      <button data-v="paid">有料を試す</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">書き出し（引っ越し・保険用）</h2>
+    <p class="note" style="margin-top:0">全部の記録をひとつのファイルにします。本物のアプリにする時も、これで引っ越せます。</p>
+    <div class="row" style="margin-top:10px">
+      <button id="dlBtn">ファイルで保存</button>
+      <button id="copyBtn">写真なしでコピー</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">読み込み</h2>
+    <p class="note" style="margin-top:0">書き出したファイル、またはスウォームの記録ファイルを選んでください。同じ記録は二重になりません。</p>
+    <input type="file" id="impFile" accept=".json,application/json" style="margin-top:10px">
+    <label for="impText">または文字を貼り付け</label>
+    <textarea id="impText" placeholder="書き出した中身を貼り付け"></textarea>
+    <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
+    <p class="note">スウォームとボタン1つでつなぐ機能は、次の段階で作ります。</p>
+  </div>
+  <p class="note">試作版です。アプリ名「たべあと」は仮の名前です。<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+</section>
+</main>
+
+<nav>
+  <button data-go="checkin" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>チェックイン</button>
+  <button data-go="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>記録</button>
+  <button data-go="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>制覇</button>
+  <button data-go="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>データ</button>
+</nav>
+
+<div class="dlg on" id="login" style="align-items:center"><div class="sheet" style="border-radius:20px;max-width:420px;text-align:center;margin:16px">
+  <svg viewBox="0 0 40 40" width="72" height="72" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#d9381e" stroke-width="3"/><circle cx="20" cy="20" r="12" fill="none" stroke="#d9381e" stroke-width="1.5"/><text x="20" y="26" text-anchor="middle" font-size="15" font-weight="900" fill="#d9381e">食</text></svg>
+  <h1 style="margin:8px 0">たべあと</h1>
+  <p>行ったお店を、星と写真で残していく手帳。</p>
+  <button class="primary wide" id="loginBtn">グーグルでログイン</button>
+  <p class="note">記録はあなたのアカウントにだけ保存されます。</p>
+</div></div>
+<div class="dlg" id="dlg"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import { initializeFirestore, persistentLocalCache, collection, doc, getDocs, getDoc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyCicOOXWOFWf5VoGxO51-S-xoR0KKnlzVM",authDomain:"grume-app-80293.firebaseapp.com",projectId:"grume-app-80293",storageBucket:"grume-app-80293.firebasestorage.app",messagingSenderId:"259231912313",appId:"1:259231912313:web:1f9e4cb87cd51841061fa8",measurementId:"G-2NXGTE3YVL"};
+const fbApp=initializeApp(firebaseConfig);const auth=getAuth(fbApp);
+let fdb;try{fdb=initializeFirestore(fbApp,{localCache:persistentLocalCache()})}catch(e){fdb=initializeFirestore(fbApp,{})}
+const PREFS=[["北海道","hokkaido"],["青森県","aomori"],["岩手県","iwate"],["宮城県","miyagi"],["秋田県","akita"],["山形県","yamagata"],["福島県","fukushima"],["茨城県","ibaraki"],["栃木県","tochigi"],["群馬県","gunma"],["埼玉県","saitama"],["千葉県","chiba"],["東京都","tokyo"],["神奈川県","kanagawa"],["新潟県","niigata"],["富山県","toyama"],["石川県","ishikawa"],["福井県","fukui"],["山梨県","yamanashi"],["長野県","nagano"],["岐阜県","gifu"],["静岡県","shizuoka"],["愛知県","aichi"],["三重県","mie"],["滋賀県","shiga"],["京都府","kyoto"],["大阪府","osaka"],["兵庫県","hyogo"],["奈良県","nara"],["和歌山県","wakayama"],["鳥取県","tottori"],["島根県","shimane"],["岡山県","okayama"],["広島県","hiroshima"],["山口県","yamaguchi"],["徳島県","tokushima"],["香川県","kagawa"],["愛媛県","ehime"],["高知県","kochi"],["福岡県","fukuoka"],["佐賀県","saga"],["長崎県","nagasaki"],["熊本県","kumamoto"],["大分県","oita"],["宮崎県","miyazaki"],["鹿児島県","kagoshima"],["沖縄県","okinawa"]];
+const REGIONS=[["北海道・東北",0,7],["関東",7,14],["中部",14,23],["近畿",23,30],["中国",30,35],["四国",35,39],["九州・沖縄",39,47]];
+const GENRES=["ラーメン","うどん・そば","寿司","焼肉","焼き鳥","居酒屋","和食","定食・食堂","丼もの","カレー","中華","韓国料理","エスニック","イタリアン","フレンチ","洋食","ハンバーガー","ファストフード","カフェ","パン・スイーツ","バー","その他"];
+const OSMG={ramen:"ラーメン",noodle:"うどん・そば",soba:"うどん・そば",udon:"うどん・そば",sushi:"寿司",yakiniku:"焼肉",bbq:"焼肉",yakitori:"焼き鳥",izakaya:"居酒屋",japanese:"和食",donburi:"丼もの",curry:"カレー",chinese:"中華",korean:"韓国料理",thai:"エスニック",vietnamese:"エスニック",indian:"エスニック",italian:"イタリアン",pizza:"イタリアン",french:"フレンチ",burger:"ハンバーガー",coffee_shop:"カフェ",cake:"パン・スイーツ",bakery:"パン・スイーツ",dessert:"パン・スイーツ"};
+function genreOf(t){for(const c of String(t.cuisine||"").split(/[;,]/))if(OSMG[c.trim()])return OSMG[c.trim()];return({cafe:"カフェ",bar:"バー",pub:"バー",fast_food:"ファストフード",ice_cream:"パン・スイーツ",biergarten:"バー"})[t.amenity]||""}
+function guessGenre(s){s=String(s||"");const k=[["ラーメン","ラーメン|拉麺|ramen"],["うどん・そば","うどん|そば|蕎麦|udon|soba|noodle"],["寿司","寿司|鮨|すし|sushi"],["焼肉","焼肉|bbq|yakiniku"],["焼き鳥","焼鳥|焼き鳥|yakitori"],["居酒屋","居酒屋|izakaya"],["カレー","カレー|curry"],["中華","中華|chinese"],["韓国料理","韓国|korean"],["イタリアン","イタリア|ピザ|italian|pizza"],["フレンチ","フレンチ|french"],["ハンバーガー","バーガー|burger"],["カフェ","カフェ|喫茶|cafe|coffee"],["パン・スイーツ","パン|ケーキ|スイーツ|bakery|dessert"],["バー","バー|bar|pub"],["和食","和食|japanese"]];for(const [g,r] of k)if(new RegExp(r,"i").test(s))return g;return ""}
+const RATES=[["taste","味"],["mood","雰囲気"],["staff","店員さん"],["value","コスパ"]];
+const SCHEMA=1;
+let paid=false;const maxPh=()=>paid?20:3;let here=null;
+const distM=(a,b,c,d)=>{const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.round(Math.hypot(x,y)*6371000)};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+const toast=t=>{const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2200)};
+const prefIdx=n=>PREFS.findIndex(p=>p[0]===n);
+function guessPref(s){
+  if(!s)return "";s=String(s);
+  for(const [ja] of PREFS){const base=ja==="北海道"?ja:ja.replace(/[都府県]$/,"");if(s.includes(base))return ja}
+  const n=s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z]/g,"");
+  for(const [ja,ro] of PREFS)if(n.startsWith(ro)||n.includes(ro+"prefecture")||n===ro+"to"||n===ro+"fu"||n===ro+"ken")return ja;
+  return "";
+}
+
+/* ---- 保存場所（ファイアベース。users/{自分}/checkins と photos） ---- */
+function fbStore(u){
+  const c=collection(fdb,"users",u,"checkins"),p=collection(fdb,"users",u,"photos");
+  return{kind:"cloud",
+    list:async()=>(await getDocs(c)).docs.map(d=>d.data()),
+    put:x=>setDoc(doc(c,x.id),JSON.parse(JSON.stringify(x))),
+    del:id=>deleteDoc(doc(c,id)),
+    putPhoto:x=>setDoc(doc(p,x.id),x),
+    getPhoto:async id=>{const s=await getDoc(doc(p,id));return s.exists()?s.data():null},
+    delPhoto:id=>deleteDoc(doc(p,id))};
+}
+let store=null, items=[];
+const phCache=new Map();
+async function photo(id){if(phCache.has(id))return phCache.get(id);if(!store)return null;try{const p=await store.getPhoto(id);if(p){phCache.set(id,p.data);return p.data}}catch(e){}return null}
+
+/* ---- チェックイン入力 ---- */
+let draft, editing=null;
+function blank(){return{id:uid(),schema:SCHEMA,source:"manual",venue:{name:"",pref:"",area:"",genre:"",lat:null,lng:null,osmId:null,swarmId:null},ratings:{taste:0,mood:0,staff:0,value:0},overall:0,overallManual:false,note:"",photoIds:[],visibility:"private",anonymous:true,locationChecked:false,visitedAt:new Date().toISOString(),createdAt:"",updatedAt:""}}
+let newPhotos=[];
+const localDT=iso=>{const d=new Date(iso);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
+function calcOverall(){if(draft.overallManual)return draft.overall;const v=Object.values(draft.ratings).filter(x=>x>0);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:0}
+const starHtml=(k,val)=>[1,2,3,4,5].map(n=>`<button type="button" data-k="${k}" data-n="${n}" class="${n<=Math.round(val)?"on":""}" aria-label="${n}つ星">★</button>`).join("");
+function renderRates(){
+  $("rates").innerHTML=RATES.map(([k,l])=>`<div class="rate"><span>${l}</span><div class="stars">${starHtml(k,draft.ratings[k])}</div></div>`).join("");
+  const o=calcOverall();draft.overall=o;
+  $("totalNum").textContent=o?o.toFixed(1):"－";
+  $("totalNote").textContent=draft.overallManual?"自分でつけた総合（もう一度押すと自動に戻る）":"4つの平均を自動で出します。押せば自分でもつけられます";
+  $("totalStars").innerHTML=starHtml("overall",o);
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest(".stars button");if(!b||!b.closest("#v-checkin"))return;
+  const k=b.dataset.k,n=+b.dataset.n;
+  if(k==="overall"){if(draft.overallManual&&Math.round(draft.overall)===n){draft.overallManual=false}else{draft.overallManual=true;draft.overall=n}}
+  else draft.ratings[k]=draft.ratings[k]===n?0:n;
+  renderRates();
+});
+function renderLinks(){
+  const n=$("fName").value.trim(),p=$("fPref").value;
+  if(!n){$("extLinks").innerHTML="";return}
+  const q=encodeURIComponent((n+" "+p+" "+$("fArea").value).trim());
+  $("extLinks").innerHTML=`<a href="https://tabelog.com/rstLst/?sw=${encodeURIComponent(n)}" target="_blank" rel="noopener">食べログで見る</a><a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">グーグルマップで見る</a>`;
+}
+async function renderPhotos(){
+  const ids=draft.photoIds.filter(id=>!newPhotos.find(p=>p.id===id));
+  const all=[...ids.map(id=>({id})),...newPhotos];
+  let h="";
+  for(const p of all){const src=p.data||await photo(p.id);h+=`<div class="ph">${src?`<img src="${esc(src)}" alt="">`:"読み込み中"}<button type="button" data-rm="${esc(p.id)}" aria-label="写真を外す">×</button></div>`}
+  if(all.length<maxPh())h+=`<button type="button" class="ph" id="addPh">＋ 写真</button>`;
+  $("photos").innerHTML=h;
+}
+$("photos").addEventListener("click",e=>{
+  const rm=e.target.closest("[data-rm]");
+  if(rm){const id=rm.dataset.rm;newPhotos=newPhotos.filter(p=>p.id!==id);draft.photoIds=draft.photoIds.filter(x=>x!==id);renderPhotos();return}
+  if(e.target.closest("#addPh"))$("fPhoto").click();
+});
+function shrink(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const img=new Image();img.onload=()=>{const m=1000,s=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);let q=.75,d=c.toDataURL("image/jpeg",q);while(d.length>200000&&q>.35){q-=.1;d=c.toDataURL("image/jpeg",q)}res({data:d,w:c.width,h:c.height})};img.onerror=()=>{URL.revokeObjectURL(url);rej()};img.src=url})}
+$("fPhoto").addEventListener("change",async e=>{
+  const files=[...e.target.files];e.target.value="";
+  for(const f of files){
+    if(draft.photoIds.length>=maxPh()){toast(paid?"これ以上はのせられません":"無料は1回3枚までです（有料プランで増やせます）");break}
+    try{const r=await shrink(f);const p={id:uid(),...r};newPhotos.push(p);draft.photoIds.push(p.id)}catch(err){toast("写真を読み込めませんでした")}
+  }
+  renderPhotos();
+});
+$("vis").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;draft.visibility=b.dataset.v;[...$("vis").children].forEach(x=>x.classList.toggle("on",x===b))});
+["fName","fArea"].forEach(id=>$(id).addEventListener("input",renderLinks));
+$("fPref").addEventListener("change",renderLinks);
+
+function loadForm(c){
+  draft=JSON.parse(JSON.stringify(c));newPhotos=[];
+  $("fName").value=draft.venue.name;$("fPref").value=draft.venue.pref||(localStorageGet("lastPref")||"");$("fArea").value=draft.venue.area||"";$("fGenre").value=draft.venue.genre||"";
+  $("fNote").value=draft.note;$("fDate").value=localDT(draft.visitedAt);$("farMsg").style.display="none";
+  [...$("vis").children].forEach(x=>x.classList.toggle("on",x.dataset.v===draft.visibility));
+  $("formTitle").textContent=editing?"記録を直す":"どこで食べた？";$("saveBtn").textContent=editing?"直した内容で保存":"チェックインする";
+  $("cancelEdit").style.display=editing?"block":"none";$("shops").innerHTML="";
+  renderRates();renderLinks();renderPhotos();
+}
+function localStorageGet(k){try{return localStorage.getItem("tabeato:"+k)}catch(e){return null}}
+function localStorageSet(k,v){try{localStorage.setItem("tabeato:"+k,v)}catch(e){}}
+
+/* 現在地から探す（地図データは無料のオープンストリートマップ） */
+let found=[];
+$("locBtn").addEventListener("click",()=>{
+  const msg=$("locMsg");
+  if(!navigator.geolocation){msg.textContent="この画面では現在地が使えません。店名を入れてください。";return}
+  msg.textContent="現在地を確認中…";
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const {latitude:la,longitude:lo}=pos.coords;here={la,lo};
+    msg.textContent="近くのお店を探しています…";
+    const q=`[out:json][timeout:15];is_in(${la},${lo})->.a;area.a["admin_level"="4"]->.p;.p out tags;nwr(around:500,${la},${lo})["amenity"~"^(restaurant|cafe|fast_food|bar|pub|food_court|ice_cream|biergarten)$"]["name"];out center 40;`;
+    try{
+      const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:"data="+encodeURIComponent(q)});
+      const j=await r.json();let pref="";
+      found=[];
+      for(const el of j.elements){
+        if(el.type==="area"){pref=pref||guessPref(el.tags["name:ja"]||el.tags.name);continue}
+        const lat=el.lat??el.center?.lat,lng=el.lon??el.center?.lon;
+        const d=Math.round(Math.hypot((lat-la)*111000,(lng-lo)*91000));
+        found.push({name:el.tags["name:ja"]||el.tags.name,lat,lng,osmId:el.type+"/"+el.id,d,area:el.tags["addr:city"]||el.tags["addr:suburb"]||"",genre:genreOf(el.tags)});
+      }
+      found.sort((a,b)=>a.d-b.d);found.forEach(f=>f.pref=pref);
+      if(pref)$("fPref").value=pref;
+      $("shops").innerHTML=found.slice(0,12).map((f,i)=>`<button type="button" class="shop" data-i="${i}"><span>${esc(f.name)}</span><small>約${f.d}m</small></button>`).join("");
+      msg.textContent=found.length?"お店を選んでください。なければ店名を入れてください。":"近くにお店が見つかりませんでした。店名を入れてください。";
+    }catch(err){msg.textContent="お店の検索がこの画面では使えません。店名を入れてください。"}
+  },()=>{msg.textContent="現在地が使えませんでした。店名を入れてください。"},{enableHighAccuracy:true,timeout:10000});
+});
+$("shops").addEventListener("click",e=>{const b=e.target.closest(".shop");if(!b)return;const f=found[+b.dataset.i];
+  Object.assign(draft.venue,{name:f.name,lat:f.lat,lng:f.lng,osmId:f.osmId});$("fName").value=f.name;if(f.area)$("fArea").value=f.area;if(f.pref)$("fPref").value=f.pref;if(f.genre)$("fGenre").value=f.genre;
+  $("shops").innerHTML=`<div class="chosen"><strong>${esc(f.name)}</strong><small>約${f.d}m</small></div>`;renderLinks()});
+
+$("saveBtn").addEventListener("click",async()=>{
+  const name=$("fName").value.trim();
+  if(!name){toast("店名を入れてください");$("fName").focus();return}
+  const now=new Date().toISOString();
+  Object.assign(draft.venue,{name,pref:$("fPref").value,area:$("fArea").value.trim(),genre:$("fGenre").value});
+  draft.note=$("fNote").value.trim();draft.anonymous=true;
+  if(!editing){
+    const far=$("farMsg");far.style.display="none";
+    if(here&&draft.venue.lat!=null){const d=distM(here.la,here.lo,draft.venue.lat,draft.venue.lng);
+      if(d>300&&!paid){far.textContent=`お店から約${d}m離れているので、チェックインできません。お店の近くで押すか、有料プランなら遠くからでもできます。`;far.style.display="block";far.scrollIntoView({block:"center"});return}
+      draft.locationChecked=d<=300}else draft.locationChecked=false}
+  draft.visitedAt=$("fDate").value?new Date($("fDate").value).toISOString():now;
+  draft.overall=calcOverall();draft.updatedAt=now;if(!draft.createdAt)draft.createdAt=now;
+  $("saveBtn").disabled=true;
+  try{
+    for(const p of newPhotos){await store.putPhoto({id:p.id,checkinId:draft.id,data:p.data,w:p.w,h:p.h});phCache.set(p.id,p.data)}
+    if(editing){for(const id of editing.photoIds)if(!draft.photoIds.includes(id))await store.delPhoto(id)}
+    await store.put(draft);
+    items=items.filter(x=>x.id!==draft.id);items.push(draft);
+    if(draft.venue.pref)localStorageSet("lastPref",draft.venue.pref);
+    toast(editing?"直しました":"チェックインしました");
+    editing=null;loadForm(blank());renderAll();go("list");
+  }catch(err){toast(err&&err.code==="quota_exceeded"?"保存できる量がいっぱいです":"保存できませんでした。もう一度押してください")}
+  $("saveBtn").disabled=false;
+});
+$("cancelEdit").addEventListener("click",()=>{editing=null;loadForm(blank())});
+
+/* ---- 記録一覧 ---- */
+const fmtDate=iso=>{const d=new Date(iso);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`};
+const starsTxt=v=>v?"★".repeat(Math.round(v))+"☆".repeat(5-Math.round(v)):"";
+async function renderList(){
+  const pf=$("qPref").value,gf=$("qGenre").value,t=$("qText").value.trim().toLowerCase(),s=$("qSort").value;
+  let a=items.filter(c=>(!pf||c.venue.pref===pf)&&(!gf||(c.venue.genre||"")===gf)&&(!t||(c.venue.name+" "+c.note+" "+c.venue.area).toLowerCase().includes(t)));
+  const by={new:(x,y)=>y.visitedAt.localeCompare(x.visitedAt),old:(x,y)=>x.visitedAt.localeCompare(y.visitedAt),score:(x,y)=>(y.overall||0)-(x.overall||0),pref:(x,y)=>(prefIdx(x.venue.pref)+99*!x.venue.pref)-(prefIdx(y.venue.pref)+99*!y.venue.pref)||y.visitedAt.localeCompare(x.visitedAt),genre:(x,y)=>{const gi=c=>{const i=GENRES.indexOf(c.venue.genre);return i<0?99:i};return gi(x)-gi(y)||y.visitedAt.localeCompare(x.visitedAt)}};
+  a.sort(by[s]);
+  if(!items.length){$("list").innerHTML=`<div class="card soft">まだ記録がありません。最初のお店をチェックインしてみましょう。</div>`;return}
+  if(!a.length){$("list").innerHTML=`<div class="card soft">合う記録がありません。</div>`;return}
+  $("list").innerHTML=a.map(c=>`<button class="item card" data-id="${esc(c.id)}"><span class="thumb" data-ph="${esc(c.photoIds[0]||"")}">${esc((c.venue.name||"？")[0])}</span><span><b class="t">${esc(c.venue.name)}</b><span class="m">${esc(c.venue.pref||"県なし")}${c.venue.area?"・"+esc(c.venue.area):""}${c.venue.genre?"・"+esc(c.venue.genre):""}　${fmtDate(c.visitedAt)}</span><br><span class="yolk">${starsTxt(c.overall)}</span>${c.overall?` <span class="m">${c.overall.toFixed(1)}</span>`:""}</span></button>`).join("");
+  for(const el of $("list").querySelectorAll("[data-ph]")){const id=el.dataset.ph;if(!id)continue;photo(id).then(src=>{if(src){el.innerHTML="";const i=new Image();i.src=src;i.alt="";el.appendChild(i)}})}
+}
+["qPref","qGenre","qSort"].forEach(id=>$(id).addEventListener("change",renderList));$("qText").addEventListener("input",renderList);
+$("list").addEventListener("click",e=>{const b=e.target.closest(".item");if(b)openDetail(b.dataset.id)});
+
+function sheet(html){$("sheet").innerHTML=html;$("dlg").classList.add("on")}
+const closeSheet=()=>$("dlg").classList.remove("on");
+$("dlg").addEventListener("click",e=>{if(e.target.id==="dlg"||e.target.closest("[data-close]"))closeSheet()});
+async function openDetail(id){
+  const c=items.find(x=>x.id===id);if(!c)return;
+  const r=RATES.filter(([k])=>c.ratings[k]).map(([k,l])=>`<div class="rate"><span>${l}</span><span class="yolk">${starsTxt(c.ratings[k])}</span></div>`).join("");
+  const q=encodeURIComponent((c.venue.name+" "+(c.venue.pref||"")).trim());
+  sheet(`<h1 style="margin-top:0">${esc(c.venue.name)}</h1><p class="note">${esc(c.venue.pref||"県なし")}${c.venue.area?"・"+esc(c.venue.area):""}${c.venue.genre?"・"+esc(c.venue.genre):""}　${fmtDate(c.visitedAt)}　${({private:"自分だけ",friends:"友達",public:"全公開"})[c.visibility]||"自分だけ"}${c.locationChecked?"　お店で確認済み":""}</p>
+  <div class="gallery" id="gal"></div>
+  ${c.overall?`<div class="rate total" style="border:0"><span>総合</span><span><span class="yolk">${starsTxt(c.overall)}</span> <b>${c.overall.toFixed(1)}</b></span></div>`:""}${r}
+  ${c.note?`<p style="white-space:pre-wrap">${esc(c.note)}</p>`:""}
+  <div class="links"><a href="https://tabelog.com/rstLst/?sw=${encodeURIComponent(c.venue.name)}" target="_blank" rel="noopener">食べログで見る</a><a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">グーグルマップで見る</a></div>
+  <div class="row" style="margin-top:16px"><button id="dEdit">直す</button><button id="dDel">消す</button></div><button class="wide" data-close style="margin-top:8px">閉じる</button>`);
+  for(const pid of c.photoIds){const src=await photo(pid);if(src&&$("gal")){const i=new Image();i.src=src;i.alt="";$("gal").appendChild(i)}}
+  $("dEdit").onclick=()=>{editing=c;loadForm(c);closeSheet();go("checkin")};
+  $("dDel").onclick=()=>sheet(`<h2 style="margin-top:0">「${esc(c.venue.name)}」の記録を消しますか？</h2><p>写真も一緒に消えます。元には戻せません。</p><div class="row"><button data-close>やめる</button><button class="primary" id="dYes">消す</button></div>`)||($("dYes").onclick=async()=>{
+    try{for(const p of c.photoIds)await store.delPhoto(p);await store.del(c.id);items=items.filter(x=>x.id!==c.id);closeSheet();renderAll();toast("消しました")}catch(e){toast("消せませんでした")}});
+}
+
+/* ---- 制覇 ---- */
+function renderMap(){
+  const cnt={};items.forEach(c=>{if(c.venue.pref)cnt[c.venue.pref]=(cnt[c.venue.pref]||0)+1});
+  $("conq").textContent=Object.keys(cnt).length;
+  $("prefMap").innerHTML=REGIONS.map(([rn,a,b])=>`<div class="region">${rn}</div><div class="prefs">${PREFS.slice(a,b).map(([p])=>{const n=cnt[p]||0;const lv=n>=10?3:n>=3?2:n>=1?1:0;return `<button class="pref ${lv?"v"+lv:""}" data-p="${p}">${p==="北海道"?p:p.replace(/[都府県]$/,"")}${n?`<small>${n}</small>`:""}</button>`}).join("")}</div>`).join("");
+}
+$("prefMap").addEventListener("click",e=>{const b=e.target.closest(".pref");if(!b)return;$("qPref").value=b.dataset.p;renderList();go("list")});
+
+function renderStats(){
+  const ps=new Set(items.map(c=>c.venue.pref).filter(Boolean)).size;
+  const sc=items.filter(c=>c.overall);const av=sc.length?(sc.reduce((a,c)=>a+c.overall,0)/sc.length).toFixed(1):"－";
+  $("stats").innerHTML=`<div class="stat"><b>${items.length}</b><span>お店</span></div><div class="stat"><b>${ps}</b><span>都道府県</span></div><div class="stat"><b>${av}</b><span>平均の総合</span></div>`;
+}
+function renderAll(){renderStats();renderList();renderMap()}
+
+/* ---- 画面切り替え ---- */
+function go(v){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===v));scrollTo(0,0)}
+document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.go)});
+
+/* ---- 書き出し・読み込み ---- */
+async function exportData(withPhotos){
+  const out={app:"tabeato",schema:SCHEMA,exportedAt:new Date().toISOString(),checkins:items,photos:[]};
+  if(withPhotos)for(const c of items)for(const id of c.photoIds){const d=await photo(id);if(d)out.photos.push({id,checkinId:c.id,data:d})}
+  return JSON.stringify(out);
+}
+$("copyBtn").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(await exportData(false));toast("コピーしました。メモ帳などに貼って保管してください")}catch(e){toast("コピーできませんでした")}});
+$("dlBtn").addEventListener("click",async()=>{
+  const name="tabeato-"+new Date().toISOString().slice(0,10)+".json";const text=await exportData(true);
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=name;a.click();toast("保存を始めました")}catch(e){toast("この画面ではファイル保存ができません。コピーを使ってください")}
+});
+function fromSwarm(it){
+  const v=it.venue||{},loc=v.location||{};const t=it.createdAt;const d=typeof t==="number"?new Date(t*1000):new Date(t||Date.now());
+  const c=blank();c.id="swarm_"+(it.id||uid());c.source="swarm";
+  Object.assign(c.venue,{name:v.name||"名前なし",pref:guessPref(loc.state||loc.formattedAddress?.join(" ")||loc.address),area:loc.city||"",genre:guessGenre((v.categories||[]).map(x=>x.name).join(" ")+" "+(v.name||"")),lat:loc.lat??null,lng:loc.lng??null,swarmId:v.id||null});
+  c.note=it.shout||"";c.visitedAt=isNaN(d)?new Date().toISOString():d.toISOString();c.createdAt=c.updatedAt=new Date().toISOString();return c;
+}
+async function importText(text){
+  let j;try{j=JSON.parse(text)}catch(e){toast("読み込めない形式です");return}
+  let list=[],phs=[];
+  if(j.app==="tabeato"){list=j.checkins||[];phs=j.photos||[]}
+  else{const arr=Array.isArray(j)?j:(j.items||j.checkins?.items||j.response?.checkins?.items||[]);list=arr.filter(x=>x&&x.venue).map(fromSwarm)}
+  if(!list.length){toast("記録が見つかりませんでした");return}
+  let add=0;
+  try{
+    for(const p of phs)if(!phCache.has(p.id)){await store.putPhoto(p);phCache.set(p.id,p.data)}
+    for(const c of list){const old=items.find(x=>x.id===c.id);if(old&&(old.updatedAt||"")>=(c.updatedAt||""))continue;await store.put(c);items=items.filter(x=>x.id!==c.id);items.push(c);add++}
+  }catch(e){toast("途中で保存できなくなりました");}
+  renderAll();toast(add+"件を読み込みました");
+}
+$("impFile").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(f)importText(await f.text())});
+$("impBtn").addEventListener("click",()=>{const t=$("impText").value.trim();if(t){importText(t);$("impText").value=""}});
+$("logoutBtn").addEventListener("click",async()=>{try{await signOut(auth)}catch(e){}});
+$("loginBtn").addEventListener("click",async()=>{
+  const pv=new GoogleAuthProvider();
+  try{await signInWithPopup(auth,pv)}catch(e){
+    if(e&&/popup-blocked|operation-not-supported/.test(e.code||""))try{await signInWithRedirect(auth,pv)}catch(e2){toast("ログインできませんでした")}
+    else if(!(e&&/cancelled-popup-request|popup-closed-by-user/.test(e.code||"")))toast("ログインできませんでした")}
+});
+$("plan").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;paid=b.dataset.v==="paid";localStorageSet("plan",paid?"paid":"free");[...$("plan").children].forEach(x=>x.classList.toggle("on",x===b));renderPhotos();toast(paid?"有料プランを試しています":"無料プランに戻しました")});
+/* ---- 起動 ---- */
+const opt=a=>`<option value="">${a}</option>`+PREFS.map(([p])=>`<option>${p}</option>`).join("");
+$("fPref").innerHTML=opt("選ぶ");$("qPref").innerHTML=opt("すべて");
+const gopt=a=>`<option value="">${a}</option>`+GENRES.map(g=>`<option>${g}</option>`).join("");$("fGenre").innerHTML=gopt("選ぶ");$("qGenre").innerHTML=gopt("すべて");
+paid=localStorageGet("plan")==="paid";[...$("plan").children].forEach(x=>x.classList.toggle("on",(x.dataset.v==="paid")===paid));
+editing=null;loadForm(blank());renderAll();
+onAuthStateChanged(auth,async u=>{
+  if(!u){store=null;items=[];phCache.clear();$("login").classList.add("on");$("status").textContent="";renderAll();return}
+  $("login").classList.remove("on");store=fbStore(u.uid);
+  $("status").innerHTML="<b>クラウド</b>に保存中";$("who").textContent=u.displayName||u.email||"";
+  try{items=await store.list()}catch(e){toast("記録を読み込めませんでした")}
+  renderAll();
+});
+</script>
+</body>
+</html>
