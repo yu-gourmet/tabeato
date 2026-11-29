@@ -112,7 +112,6 @@ nav button.on{color:var(--red)}
     <button class="primary wide" id="locBtn">現在地から近くのお店を探す</button>
     <p class="note" id="locMsg">見つからない時は、下に店名を入れてください。</p>
     <input id="shopQ" type="search" placeholder="候補から店名でさがす（例：らーめん）" autocomplete="off" style="display:none;margin-top:10px">
-    <p class="note" id="hpCredit" style="display:none"><a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a></p>
     <div class="shops" id="shops"></div>
     <label for="fName">店名</label>
     <input id="fName" placeholder="例：らーめん一番" autocomplete="off">
@@ -231,7 +230,7 @@ nav button.on{color:var(--red)}
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
     <p class="note">スウォームとボタン1つでつなぐ機能は、次の段階で作ります。</p>
   </div>
-  <p class="note">試作版（11月30日 版5）です。アプリ名「たべあと」は仮の名前です。<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版6）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
@@ -434,7 +433,7 @@ $("autoTg").addEventListener("click",e=>{const b=e.target.closest("button");if(!
 function showShops(r){
   const msg=$("locMsg");
   if(r.place.pref)$("fPref").value=r.place.pref;if(r.place.area&&!$("fArea").value)$("fArea").value=r.place.area;renderLinks();
-  found=r.shops;$("shopQ").style.display=found.length?"block":"none";$("hpCredit").style.display=found.some(f=>f.src==="hp")?"block":"none";
+  found=r.shops;$("shopQ").style.display=found.length?"block":"none";
   renderShopList();
   msg.textContent=!r.ok?"お店の地図データが混み合っていて探せませんでした。もう一度押すか、店名を入れてください（都道府県は自動で入れました）。":found.length?"近い順です。お店を選んでください。なければ店名を入れてください。":"1km以内にお店が見つかりませんでした。店名を入れてください。";
 }
@@ -456,7 +455,7 @@ $("locBtn").addEventListener("click",async()=>{
 });
 $("shops").addEventListener("click",e=>{const b=e.target.closest(".shop");if(!b)return;const f=found[+b.dataset.i];
   Object.assign(draft.venue,{name:f.name,lat:f.lat,lng:f.lng,osmId:f.osmId||null,hpId:f.hpId||null});$("fName").value=f.name;if(f.area)$("fArea").value=f.area;if(f.pref)$("fPref").value=f.pref;if(f.genre)$("fGenre").value=f.genre;
-  $("shops").innerHTML=`<div class="chosen"><strong>${esc(f.name)}</strong><small>約${f.d}m</small></div>`;$("shopQ").style.display="none";$("shopQ").value="";$("hpCredit").style.display="none";renderLinks()});
+  $("shops").innerHTML=`<div class="chosen"><strong>${esc(f.name)}</strong><small>約${f.d}m</small></div>`;$("shopQ").style.display="none";$("shopQ").value="";renderLinks()});
 
 $("saveBtn").addEventListener("click",async()=>{
   const name=$("fName").value.trim();
