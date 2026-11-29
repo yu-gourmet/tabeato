@@ -241,7 +241,7 @@ nav button.on{color:var(--red)}
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
     <p class="note">スウォームとボタン1つでつなぐ機能は、次の段階で作ります。</p>
   </div>
-  <p class="note">試作版（11月30日 版11）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版12）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
@@ -510,6 +510,7 @@ function visitInfo(){
   }
   return{nth:id=>nth.get(id)||1,total:id=>(grp.get(id)||{n:1}).n};
 }
+let listLimit=50;
 async function renderList(){
   const pf=$("qPref").value,gf=$("qGenre").value,t=$("qText").value.trim().toLowerCase(),s=$("qSort").value;
   let a=items.filter(c=>(!pf||c.venue.pref===pf)&&(!gf||(c.venue.genre||"")===gf)&&(!t||(c.venue.name+" "+c.note+" "+c.venue.area).toLowerCase().includes(t)));
@@ -518,11 +519,13 @@ async function renderList(){
   const vi=visitInfo();
   if(!items.length){$("list").innerHTML=`<div class="card soft">まだ記録がありません。最初のお店をチェックインしてみましょう。</div>`;return}
   if(!a.length){$("list").innerHTML=`<div class="card soft">合う記録がありません。</div>`;return}
+  const total=a.length;a=a.slice(0,listLimit);
   $("list").innerHTML=a.map(c=>`<button class="item card" data-id="${esc(c.id)}"><span class="thumb" data-ph="${esc(c.photoIds[0]||"")}">${esc((c.venue.name||"？")[0])}</span><span><b class="t">${esc(c.venue.name)}</b><span class="m">${esc(c.venue.pref||"県なし")}${c.venue.area?"・"+esc(c.venue.area):""}${c.venue.genre?"・"+esc(c.venue.genre):""}　${fmtDate(c.visitedAt)}　<b style="color:var(--red)">${vi.nth(c.id)}回目</b></span><br><span class="yolk">${starsTxt(c.overall)}</span>${c.overall?` <span class="m">${c.overall.toFixed(1)}</span>`:""}</span></button>`).join("");
+  if(total>a.length)$("list").insertAdjacentHTML("beforeend",`<button class="wide" id="moreBtn" style="margin-top:4px">もっと見る（残り${total-a.length}件）</button>`);
   for(const el of $("list").querySelectorAll("[data-ph]")){const id=el.dataset.ph;if(!id)continue;photo(id).then(src=>{if(src){el.innerHTML="";const i=new Image();i.src=src;i.alt="";el.appendChild(i)}})}
 }
-["qPref","qGenre","qSort"].forEach(id=>$(id).addEventListener("change",renderList));$("qText").addEventListener("input",renderList);
-$("list").addEventListener("click",e=>{const b=e.target.closest(".item");if(b)openDetail(b.dataset.id)});
+const resetList=()=>{listLimit=50;renderList()};["qPref","qGenre","qSort"].forEach(id=>$(id).addEventListener("change",resetList));$("qText").addEventListener("input",resetList);
+$("list").addEventListener("click",e=>{if(e.target.closest("#moreBtn")){listLimit+=50;renderList();return}const b=e.target.closest(".item");if(b)openDetail(b.dataset.id)});
 
 function sheet(html){$("sheet").innerHTML=html;$("dlg").classList.add("on")}
 const closeSheet=()=>$("dlg").classList.remove("on");
