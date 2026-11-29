@@ -356,33 +356,54 @@ function localStorageSet(k,v){try{localStorage.setItem("tabeato:"+k,v)}catch(e){
 
 /* 現在地から探す（地図データは無料のオープンストリートマップ） */
 let found=[];
-$("locBtn").addEventListener("click",()=>{
+/* 近くのお店：範囲1km。開いた時に先に探しておき、押したらすぐ出す */
+const RANGE=1000;let cache=null,running=null;
+const getPos=()=>new Promise((res,rej)=>{if(!navigator.geolocation)return rej(0);navigator.geolocation.getCurrentPosition(p=>res({la:p.coords.latitude,lo:p.coords.longitude}),rej,{enableHighAccuracy:false,maximumAge:60000,timeout:8000})});
+async function fetchShops(la,lo,rad){
+  const q=`[out:json][timeout:10];nwr(around:${rad},${la},${lo})["amenity"~"^(restaurant|cafe|fast_food|bar|pub|food_court|ice_cream|biergarten)$"]["name"];out center 200;`;
+  const EPS=["https://overpass-api.de/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"];
+  const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),15000);
+  const one=u=>fetch(u,{method:"POST",body:"data="+encodeURIComponent(q),signal:ctl.signal}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(j=>{if(!j||!Array.isArray(j.elements))throw 0;return j});
+  const placeP=fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${la}&lon=${lo}&zoom=14&accept-language=ja`).then(r=>r.json()).then(j=>{const a=j.address||{};return{pref:guessPref(a.province||a.state||j.display_name||""),area:a.city||a.town||a.village||a.suburb||""}}).catch(()=>({pref:"",area:""}));
+  let list=null;
+  try{const j=await Promise.any(EPS.map(one));list=j.elements}catch(e){}
+  clearTimeout(tm);ctl.abort();
+  const p=await placeP;
+  const shops=(list||[]).map(el=>{const lat=el.lat??el.center?.lat,lng=el.lon??el.center?.lon;if(lat==null)return null;
+    return{name:el.tags["name:ja"]||el.tags.name,lat,lng,osmId:el.type+"/"+el.id,d:distM(la,lo,lat,lng),area:el.tags["addr:city"]||el.tags["addr:suburb"]||p.area||"",genre:genreOf(el.tags),pref:p.pref}}).filter(Boolean).sort((a,b)=>a.d-b.d);
+  return{la,lo,rad,t:Date.now(),ok:!!list,shops,place:p};
+}
+function prefetch(){
+  if(running)return running;
+  const posP=getPos().then(p=>{here=p;return p});
+  const small=posP.then(p=>fetchShops(p.la,p.lo,300));
+  const big=posP.then(p=>fetchShops(p.la,p.lo,RANGE)).then(r=>{if(r.ok)cache=r;return r});
+  running={small,big};
+  big.catch(()=>{}).finally(()=>{running=null});small.catch(()=>{});
+  return running;
+}
+function showShops(r){
+  const msg=$("locMsg");
+  if(r.place.pref)$("fPref").value=r.place.pref;if(r.place.area&&!$("fArea").value)$("fArea").value=r.place.area;renderLinks();
+  found=r.shops;
+  $("shops").innerHTML=found.slice(0,30).map((f,i)=>`<button type="button" class="shop" data-i="${i}"><span>${esc(f.name)}</span><small>約${f.d}m</small></button>`).join("");
+  msg.textContent=!r.ok?"お店の地図データが混み合っていて探せませんでした。もう一度押すか、店名を入れてください（都道府県は自動で入れました）。":found.length?"近い順です。お店を選んでください。なければ店名を入れてください。":"1km以内にお店が見つかりませんでした。店名を入れてください。";
+}
+$("locBtn").addEventListener("click",async()=>{
   const msg=$("locMsg");
   if(!navigator.geolocation){msg.textContent="この画面では現在地が使えません。店名を入れてください。";return}
-  msg.textContent="現在地を確認中…";
-  navigator.geolocation.getCurrentPosition(async pos=>{
-    const {latitude:la,longitude:lo}=pos.coords;here={la,lo};
-    msg.textContent="近くのお店を探しています…（少しかかることがあります）";
-    const q=`[out:json][timeout:12];nwr(around:400,${la},${lo})["amenity"~"^(restaurant|cafe|fast_food|bar|pub|food_court|ice_cream|biergarten)$"]["name"];out center 40;`;
-    const EPS=["https://overpass-api.de/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"];
-    const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),20000);
-    const one=u=>fetch(u,{method:"POST",body:"data="+encodeURIComponent(q),signal:ctl.signal}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(j=>{if(!j||!Array.isArray(j.elements))throw 0;return j});
-    const placeP=fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${la}&lon=${lo}&zoom=14&accept-language=ja`).then(r=>r.json()).then(j=>{const a=j.address||{};return{pref:guessPref(a.province||a.state||j.display_name||""),area:a.city||a.town||a.village||a.suburb||""}}).catch(()=>({pref:"",area:""}));
-    const setPlace=async()=>{const p=await placeP;if(p.pref)$("fPref").value=p.pref;if(p.area&&!$("fArea").value)$("fArea").value=p.area;renderLinks();return p};
-    try{
-      const j=await Promise.any(EPS.map(one));clearTimeout(tm);ctl.abort();
-      const p=await setPlace();
-      found=[];
-      for(const el of j.elements){
-        const lat=el.lat??el.center?.lat,lng=el.lon??el.center?.lon;if(lat==null)continue;
-        const d=Math.round(Math.hypot((lat-la)*111000,(lng-lo)*91000));
-        found.push({name:el.tags["name:ja"]||el.tags.name,lat,lng,osmId:el.type+"/"+el.id,d,area:el.tags["addr:city"]||el.tags["addr:suburb"]||p.area||"",genre:genreOf(el.tags),pref:p.pref});
-      }
-      found.sort((a,b)=>a.d-b.d);
-      $("shops").innerHTML=found.slice(0,15).map((f,i)=>`<button type="button" class="shop" data-i="${i}"><span>${esc(f.name)}</span><small>約${f.d}m</small></button>`).join("");
-      msg.textContent=found.length?"お店を選んでください。なければ店名を入れてください。":"近くにお店が見つかりませんでした。店名を入れてください。";
-    }catch(err){clearTimeout(tm);await setPlace();msg.textContent="お店の地図データが混み合っていて探せませんでした。もう一度押すか、店名を入れてください（都道府県は自動で入れました）。"}
-  },()=>{msg.textContent="現在地が使えませんでした。店名を入れてください。"},{enableHighAccuracy:true,timeout:10000});
+  if(cache&&cache.ok&&Date.now()-cache.t<180000){
+    try{const pos=await getPos();here=pos;if(distM(pos.la,pos.lo,cache.la,cache.lo)<150){cache.shops.forEach(f=>f.d=distM(pos.la,pos.lo,f.lat,f.lng));cache.shops.sort((a,b)=>a.d-b.d);showShops(cache);return}}catch(e){}
+  }
+  msg.textContent="近くのお店を探しています…";
+  const run=running||(cache=null,prefetch());
+  const chosen=()=>!!$("shops").querySelector(".chosen");
+  try{
+    const first=await Promise.race([run.small,run.big]);
+    if(first.rad===RANGE||!first.ok||!first.shops.length){showShops(first.rad===RANGE?first:await run.big);return}
+    showShops(first);$("locMsg").textContent="近い順です。1km以内のお店も読み込み中…";
+    run.big.then(r=>{if(!chosen())showShops(r.ok?r:first)}).catch(()=>{if(!chosen())showShops(first)});
+  }catch(e){msg.textContent="現在地が使えませんでした。店名を入れてください。"}
 });
 $("shops").addEventListener("click",e=>{const b=e.target.closest(".shop");if(!b)return;const f=found[+b.dataset.i];
   Object.assign(draft.venue,{name:f.name,lat:f.lat,lng:f.lng,osmId:f.osmId});$("fName").value=f.name;if(f.area)$("fArea").value=f.area;if(f.pref)$("fPref").value=f.pref;if(f.genre)$("fGenre").value=f.genre;
@@ -397,8 +418,8 @@ $("saveBtn").addEventListener("click",async()=>{
   if(!editing){
     const far=$("farMsg");far.style.display="none";
     if(here&&draft.venue.lat!=null){const d=distM(here.la,here.lo,draft.venue.lat,draft.venue.lng);
-      if(d>300&&!paid){far.textContent=`お店から約${d}m離れているので、チェックインできません。お店の近くで押すか、有料プランなら遠くからでもできます。`;far.style.display="block";far.scrollIntoView({block:"center"});return}
-      draft.locationChecked=d<=300}else draft.locationChecked=false}
+      if(d>RANGE&&!paid){far.textContent=`お店から約${d}m離れているので、チェックインできません。お店の近くで押すか、有料プランなら遠くからでもできます。`;far.style.display="block";far.scrollIntoView({block:"center"});return}
+      draft.locationChecked=d<=RANGE}else draft.locationChecked=false}
   draft.visitedAt=$("fDate").value?new Date($("fDate").value).toISOString():now;
   draft.overall=calcOverall();draft.updatedAt=now;if(!draft.createdAt)draft.createdAt=now;
   $("saveBtn").disabled=true;
@@ -532,6 +553,7 @@ onAuthStateChanged(auth,async u=>{
   try{items=await store.list()}catch(e){toast("記録を読み込めませんでした")}
   renderAll();
 });
+try{navigator.permissions&&navigator.permissions.query({name:"geolocation"}).then(p=>{if(p.state==="granted")prefetch().catch(()=>{})}).catch(()=>{})}catch(e){}
 $("linkBtn").addEventListener("click",async()=>{
   const pv=new GoogleAuthProvider();
   try{await linkWithPopup(auth.currentUser,pv);setWho(auth.currentUser);renderAll();toast("グーグルとつなぎました")}
