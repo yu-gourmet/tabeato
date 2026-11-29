@@ -230,7 +230,7 @@ nav button.on{color:var(--red)}
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
     <p class="note">スウォームとボタン1つでつなぐ機能は、次の段階で作ります。</p>
   </div>
-  <p class="note">試作版（11月30日 版6）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版7）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
@@ -365,7 +365,7 @@ function localStorageSet(k,v){try{localStorage.setItem("tabeato:"+k,v)}catch(e){
 let found=[];
 /* 近くのお店：範囲1km。開いた時に先に探しておき、押したらすぐ出す */
 const RANGE=1000;let cache=null,running=null;
-const getPos=()=>new Promise((res,rej)=>{if(!navigator.geolocation)return rej(0);navigator.geolocation.getCurrentPosition(p=>res({la:p.coords.latitude,lo:p.coords.longitude}),rej,{enableHighAccuracy:false,maximumAge:60000,timeout:8000})});
+const getPos=()=>new Promise((res,rej)=>{if(!navigator.geolocation)return rej(0);navigator.geolocation.getCurrentPosition(p=>res({la:p.coords.latitude,lo:p.coords.longitude,acc:Math.round(p.coords.accuracy||0)}),rej,{enableHighAccuracy:true,maximumAge:15000,timeout:10000})});
 const HP="https://script.google.com/macros/s/AKfycby068ZnvfIwswMAfZpeKS6YYwNqJi9rQhSYo4ARsGCt0K6OPiWWS5pCFZBrrXVheZmq/exec";
 const HPG={"居酒屋":"居酒屋","ダイニングバー・バル":"バー","バー・カクテル":"バー","和食":"和食","洋食":"洋食","イタリアン・フレンチ":"イタリアン","中華":"中華","焼肉・ホルモン":"焼肉","韓国料理":"韓国料理","アジア・エスニック料理":"エスニック","各国料理":"エスニック","ラーメン":"ラーメン","カフェ・スイーツ":"カフェ"};
 async function hpShops(la,lo,kw){
@@ -399,7 +399,7 @@ function prefetch(pos){
   const mk=async(list,rad)=>{const p=await posP;const pl=await Promise.race([placeP,new Promise(r=>setTimeout(()=>r(null),1500))]);
     const near=(list||[]).find(s=>s.pref);const place={pref:(pl&&pl.pref)||(near&&near.pref)||"",area:(pl&&pl.area)||(near&&near.area)||""};
     (list||[]).forEach(s=>{if(!s.pref)s.pref=place.pref;if(!s.area)s.area=place.area});
-    return{la:p.la,lo:p.lo,rad,t:Date.now(),ok:!!list,shops:(list||[]).sort((x,y)=>x.d-y.d),place}};
+    return{la:p.la,lo:p.lo,acc:p.acc||0,rad,t:Date.now(),ok:!!list,shops:(list||[]).sort((x,y)=>x.d-y.d),place}};
   const small=hpP.then(hp=>mk(hp,"hp"));
   const big=Promise.all([hpP,osmP]).then(([hp,osm])=>mk(hp||osm?mergeShops(hp||[],osm||[]):null,RANGE)).then(r=>{if(r.ok)cache=r;return r});
   running={small,big};
@@ -419,13 +419,14 @@ $("shopQ").addEventListener("input",()=>{if($("shops").querySelector(".chosen"))
 let watchId=null;const autoOn=()=>localStorageGet("autoLoc")!=="off";
 function autoShow(r){if(r&&r.ok&&r.shops.length&&$("v-checkin").classList.contains("on")&&!editing&&!$("shops").querySelector(".chosen")&&!$("fName").value.trim())showShops(r)}
 function onPos(p){
-  here={la:p.coords.latitude,lo:p.coords.longitude};
+  here={la:p.coords.latitude,lo:p.coords.longitude,acc:Math.round(p.coords.accuracy||0)};
   if(running)return;
-  if(cache&&Date.now()-cache.t<300000&&distM(here.la,here.lo,cache.la,cache.lo)<150)return;
+  const better=cache&&cache.acc>150&&here.acc&&here.acc<cache.acc/2;
+  if(cache&&!better&&Date.now()-cache.t<300000&&distM(here.la,here.lo,cache.la,cache.lo)<100)return;
   const run=prefetch(here);
   run.small.then(r=>{if(!cache)autoShow(r)}).catch(()=>{});run.big.then(autoShow).catch(()=>{});
 }
-function startAuto(){if(watchId!=null||!navigator.geolocation||!autoOn())return;try{watchId=navigator.geolocation.watchPosition(onPos,()=>{},{enableHighAccuracy:false,maximumAge:30000,timeout:20000})}catch(e){}}
+function startAuto(){if(watchId!=null||!navigator.geolocation||!autoOn())return;try{watchId=navigator.geolocation.watchPosition(onPos,()=>{},{enableHighAccuracy:true,maximumAge:10000,timeout:20000})}catch(e){}}
 function stopAuto(){if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&auth.currentUser){stopAuto();startAuto()}});
 $("autoTg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;localStorageSet("autoLoc",b.dataset.v);[...$("autoTg").children].forEach(x=>x.classList.toggle("on",x===b));if(b.dataset.v==="on"){startAuto();toast("自動さがしをオンにしました")}else{stopAuto();toast("自動さがしをオフにしました")}});
@@ -436,12 +437,13 @@ function showShops(r){
   found=r.shops;$("shopQ").style.display=found.length?"block":"none";
   renderShopList();
   msg.textContent=!r.ok?"お店の地図データが混み合っていて探せませんでした。もう一度押すか、店名を入れてください（都道府県は自動で入れました）。":found.length?"近い順です。お店を選んでください。なければ店名を入れてください。":"1km以内にお店が見つかりませんでした。店名を入れてください。";
+  if(r.acc>100)msg.textContent+=`（今の現在地は誤差が約${r.acc}mあります。少し待つと正確になり、自動で探し直します）`;
 }
 $("locBtn").addEventListener("click",async()=>{
   const msg=$("locMsg");
   if(!navigator.geolocation){msg.textContent="この画面では現在地が使えません。店名を入れてください。";return}
   if(cache&&cache.ok&&Date.now()-cache.t<180000){
-    try{const pos=await getPos();here=pos;if(distM(pos.la,pos.lo,cache.la,cache.lo)<150){cache.shops.forEach(f=>f.d=distM(pos.la,pos.lo,f.lat,f.lng));cache.shops.sort((a,b)=>a.d-b.d);showShops(cache);return}}catch(e){}
+    try{const pos=await getPos();here=pos;if(distM(pos.la,pos.lo,cache.la,cache.lo)<100&&!(cache.acc>150&&pos.acc&&pos.acc<cache.acc/2)){cache.shops.forEach(f=>f.d=distM(pos.la,pos.lo,f.lat,f.lng));cache.shops.sort((a,b)=>a.d-b.d);showShops(cache);return}}catch(e){}
   }
   msg.textContent="近くのお店を探しています…";
   const run=running||(cache=null,prefetch());
