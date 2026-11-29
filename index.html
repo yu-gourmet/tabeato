@@ -111,6 +111,7 @@ nav button.on{color:var(--red)}
   <div class="card">
     <button class="primary wide" id="locBtn">現在地から近くのお店を探す</button>
     <p class="note" id="locMsg">見つからない時は、下に店名を入れてください。</p>
+    <input id="shopQ" type="search" placeholder="候補から店名でさがす（例：らーめん）" autocomplete="off" style="display:none;margin-top:10px">
     <div class="shops" id="shops"></div>
     <label for="fName">店名</label>
     <input id="fName" placeholder="例：らーめん一番" autocomplete="off">
@@ -348,7 +349,7 @@ function loadForm(c){
   $("fNote").value=draft.note;$("fDate").value=localDT(draft.visitedAt);$("farMsg").style.display="none";
   [...$("vis").children].forEach(x=>x.classList.toggle("on",x.dataset.v===draft.visibility));
   $("formTitle").textContent=editing?"記録を直す":"どこで食べた？";$("saveBtn").textContent=editing?"直した内容で保存":"チェックインする";
-  $("cancelEdit").style.display=editing?"block":"none";$("shops").innerHTML="";
+  $("cancelEdit").style.display=editing?"block":"none";$("shops").innerHTML="";$("shopQ").style.display="none";$("shopQ").value="";
   renderRates();renderLinks();renderPhotos();
 }
 function localStorageGet(k){try{return localStorage.getItem("tabeato:"+k)}catch(e){return null}}
@@ -382,11 +383,18 @@ function prefetch(){
   big.catch(()=>{}).finally(()=>{running=null});small.catch(()=>{});
   return running;
 }
+const kana=t=>String(t||"").normalize("NFKC").toLowerCase().replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)).replace(/\s/g,"");
+function renderShopList(){
+  const q=kana($("shopQ").value);
+  const list=found.map((f,i)=>[f,i]).filter(([f])=>!q||kana(f.name).includes(q)).slice(0,q?100:30);
+  $("shops").innerHTML=list.length?list.map(([f,i])=>`<button type="button" class="shop" data-i="${i}"><span>${esc(f.name)}</span><small>約${f.d}m</small></button>`).join(""):(q?`<p class="note">「${esc($("shopQ").value)}」に合うお店は候補にありません。下に店名を入れてください。</p>`:"");
+}
+$("shopQ").addEventListener("input",()=>{if(!$("shops").querySelector(".chosen"))renderShopList()});
 function showShops(r){
   const msg=$("locMsg");
   if(r.place.pref)$("fPref").value=r.place.pref;if(r.place.area&&!$("fArea").value)$("fArea").value=r.place.area;renderLinks();
-  found=r.shops;
-  $("shops").innerHTML=found.slice(0,30).map((f,i)=>`<button type="button" class="shop" data-i="${i}"><span>${esc(f.name)}</span><small>約${f.d}m</small></button>`).join("");
+  found=r.shops;$("shopQ").style.display=found.length?"block":"none";
+  renderShopList();
   msg.textContent=!r.ok?"お店の地図データが混み合っていて探せませんでした。もう一度押すか、店名を入れてください（都道府県は自動で入れました）。":found.length?"近い順です。お店を選んでください。なければ店名を入れてください。":"1km以内にお店が見つかりませんでした。店名を入れてください。";
 }
 $("locBtn").addEventListener("click",async()=>{
@@ -407,7 +415,7 @@ $("locBtn").addEventListener("click",async()=>{
 });
 $("shops").addEventListener("click",e=>{const b=e.target.closest(".shop");if(!b)return;const f=found[+b.dataset.i];
   Object.assign(draft.venue,{name:f.name,lat:f.lat,lng:f.lng,osmId:f.osmId});$("fName").value=f.name;if(f.area)$("fArea").value=f.area;if(f.pref)$("fPref").value=f.pref;if(f.genre)$("fGenre").value=f.genre;
-  $("shops").innerHTML=`<div class="chosen"><strong>${esc(f.name)}</strong><small>約${f.d}m</small></div>`;renderLinks()});
+  $("shops").innerHTML=`<div class="chosen"><strong>${esc(f.name)}</strong><small>約${f.d}m</small></div>`;$("shopQ").style.display="none";$("shopQ").value="";renderLinks()});
 
 $("saveBtn").addEventListener("click",async()=>{
   const name=$("fName").value.trim();
