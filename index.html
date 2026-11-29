@@ -241,7 +241,7 @@ nav button.on{color:var(--red)}
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
     <p class="note">スウォームとボタン1つでつなぐ機能は、次の段階で作ります。</p>
   </div>
-  <p class="note">試作版（11月30日 版13）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版14）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
@@ -568,6 +568,7 @@ function renderBigMap(){
   if(!window.L||!L.markerClusterGroup||!$("v-map").classList.contains("on"))return;
   if(!bigMap){
     bigMap=L.map("bigMap",{zoomControl:true}).setView([36.2,137.5],5);
+    setTimeout(()=>{bigMap.invalidateSize();bigMap.fitBounds([[30.5,128.5],[45.6,146]])},50);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(bigMap);
     cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:45,spiderfyOnMaxZoom:true,
       iconCreateFunction:g=>{const n=g.getChildCount();const z=n<10?34:n<100?42:50;return L.divIcon({html:String(n),className:"mk-c",iconSize:[z,z]})}});
@@ -579,7 +580,6 @@ function renderBigMap(){
   for(const c of pts){const mk=L.marker([c.venue.lat,c.venue.lng],{icon:L.divIcon({className:"mk",html:"",iconSize:[20,20]})});mk.bindPopup(()=>popupEl(c));cluster.addLayer(mk)}
   const miss=items.length-pts.length;
   $("mapNote").textContent="数字はチェックインした回数です。拡大するとお店ごとの印になり、押すと詳しく見られます。"+(miss?`（場所がわからない${miss}件は地図に出ていません。店名を手で入れた記録など）`:"");
-  if(pts.length&&!fitted){bigMap.fitBounds(L.latLngBounds(pts.map(c=>[c.venue.lat,c.venue.lng])),{padding:[30,30],maxZoom:15});fitted=true}
 }
 function renderAll(){renderStats();renderList();renderMap();renderBigMap();const u=auth.currentUser;$("guestNote").style.display=u&&u.isAnonymous?"block":"none"}
 
