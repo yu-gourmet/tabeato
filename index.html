@@ -53,6 +53,7 @@ button{font:inherit;font-weight:700;cursor:pointer;border-radius:12px;min-height
 .shop small{color:var(--sub);font-weight:500;white-space:nowrap}
 .chosen{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--redsoft);border-radius:14px;padding:12px 14px;margin-top:10px}
 .chosen strong{font-size:18px}
+.linkbtn{border:0;background:none;color:var(--red);font-weight:700;padding:10px 0 2px;font-size:15px;text-decoration:underline;text-underline-offset:3px}
 .links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .links a{color:var(--red);font-weight:700;font-size:14px;border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;text-decoration:none}
 .rate{display:grid;grid-template-columns:6.5em 1fr;align-items:center;gap:4px 8px;margin:6px 0}
@@ -135,6 +136,8 @@ nav button.on{color:var(--red)}
     <p class="note" id="locMsg">見つからない時は、下に店名を入れてください。</p>
     <input id="shopQ" type="search" placeholder="候補から店名でさがす（例：らーめん）" autocomplete="off" style="display:none;margin-top:10px">
     <div class="shops" id="shops"></div>
+    <button class="linkbtn" id="manualBtn">候補にない時は手で入れる</button>
+    <div id="shopFields" style="display:none">
     <label for="fName">店名</label>
     <input id="fName" placeholder="例：らーめん一番" autocomplete="off">
     <div class="row">
@@ -143,8 +146,15 @@ nav button.on{color:var(--red)}
     </div>
     <label for="fGenre">ジャンル</label>
     <select id="fGenre"></select>
+    </div>
     <div class="links" id="extLinks"></div>
   </div>
+  <p class="warn" id="farMsg" style="display:none"></p>
+  <div id="quickBox">
+    <button class="primary wide" id="quickSave">チェックインする</button>
+    <button class="wide" id="moreBtn" style="margin-top:10px">＋ 評価・メモ・写真も書く</button>
+  </div>
+  <div id="moreBox" style="display:none">
 
   <div class="card">
     <h2 style="margin-top:0">評価（なくてもOK）</h2>
@@ -169,8 +179,8 @@ nav button.on{color:var(--red)}
     </div>
     <p class="note">評価は匿名です。全公開でも名前は出ません（友達には名前つきで見えます）。</p>
   </div>
-  <p class="warn" id="farMsg" style="display:none"></p>
   <button class="primary wide" id="saveBtn">チェックインする</button>
+  </div>
   <button class="wide" id="cancelEdit" style="margin-top:8px;display:none">直すのをやめる</button>
 </section>
 
@@ -291,7 +301,7 @@ nav button.on{color:var(--red)}
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
     <p class="note">スウォームとボタン1つでつなぐ機能は、次の段階で作ります。</p>
   </div>
-  <p class="note">試作版（11月30日 版18）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版19）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
@@ -443,7 +453,13 @@ function loadForm(c){
   $("formTitle").textContent=editing?"記録を直す":"どこで食べた？";$("saveBtn").textContent=editing?"直した内容で保存":"チェックインする";
   $("cancelEdit").style.display=editing?"block":"none";$("shops").innerHTML="";$("shopQ").style.display="none";$("shopQ").value="";
   renderRates();renderLinks();renderPhotos();
+  $("shopFields").style.display=editing?"":"none";$("manualBtn").style.display=editing?"none":"";$("manualBtn").textContent="候補にない時は手で入れる";
+  $("moreBox").style.display=editing?"":"none";$("quickBox").style.display=editing?"none":"";
 }
+function showFields(){$("shopFields").style.display="";$("manualBtn").style.display="none"}
+$("manualBtn").addEventListener("click",()=>{showFields();$("fName").focus()});
+$("moreBtn").addEventListener("click",()=>{$("moreBox").style.display="";$("quickBox").style.display="none";$("rates").scrollIntoView({block:"center",behavior:"smooth"})});
+$("quickSave").addEventListener("click",()=>$("saveBtn").click());
 function localStorageGet(k){try{return localStorage.getItem("tabeato:"+k)}catch(e){return null}}
 function localStorageSet(k,v){try{localStorage.setItem("tabeato:"+k,v)}catch(e){}}
 
@@ -540,11 +556,12 @@ $("locBtn").addEventListener("click",async()=>{
 });
 $("shops").addEventListener("click",e=>{const b=e.target.closest(".shop");if(!b)return;const f=found[+b.dataset.i];
   Object.assign(draft.venue,{name:f.name,lat:f.lat,lng:f.lng,osmId:f.osmId||null,hpId:f.hpId||null});$("fName").value=f.name;if(f.area)$("fArea").value=f.area;if(f.pref)$("fPref").value=f.pref;if(f.genre)$("fGenre").value=f.genre;
-  $("shops").innerHTML=`<div class="chosen"><strong>${esc(f.name)}</strong><small>約${f.d}m</small></div>`;$("shopQ").style.display="none";$("shopQ").value="";renderLinks()});
+  $("shops").innerHTML=`<div class="chosen"><strong>${esc(f.name)}</strong><small>約${f.d}m</small></div>`;$("shopQ").style.display="none";$("shopQ").value="";renderLinks();
+  if($("shopFields").style.display==="none"){$("manualBtn").style.display="";$("manualBtn").textContent="店名・都道府県・ジャンルを直す"}});
 
 $("saveBtn").addEventListener("click",async()=>{
   const name=$("fName").value.trim();
-  if(!name){toast("店名を入れてください");$("fName").focus();return}
+  if(!name){toast("お店を選ぶか、店名を入れてください");showFields();$("fName").focus();return}
   const now=new Date().toISOString();
   Object.assign(draft.venue,{name,pref:$("fPref").value,area:$("fArea").value.trim(),genre:$("fGenre").value});
   draft.note=$("fNote").value.trim();draft.anonymous=true;
