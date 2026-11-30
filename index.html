@@ -303,7 +303,7 @@ nav button.on{color:var(--red)}
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
     <p class="note">スウォームとボタン1つでつなぐ機能は、次の段階で作ります。</p>
   </div>
-  <p class="note">試作版（11月30日 版23）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版24）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
@@ -481,11 +481,19 @@ async function hpShops(la,lo,kw){
   finally{clearTimeout(tm)}
 }
 async function osmShops(la,lo,rad){
-  const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),45000);
-  try{const j=await (await fetch(`${HP}?osm=1&lat=${la}&lng=${lo}&rad=${rad}`,{signal:ctl.signal})).json();
-    if(!j||!j.ok||!Array.isArray(j.rows))throw 0;
-    return j.rows.map(r=>({name:String(r[0]||""),lat:Number(r[1]),lng:Number(r[2]),osmId:String(r[6]||""),d:distM(la,lo,Number(r[1]),Number(r[2])),area:String(r[5]||""),genre:genreOf({amenity:r[3],cuisine:r[4]}),pref:"",src:"osm"})).filter(s=>s.d<=rad)}
-  finally{clearTimeout(tm)}
+  // 中継（6時間おぼえている）と、地図サーバー2か所に同時に聞いて、いちばん早い答えを使う
+  const ctls=[];const mkc=()=>{const c=new AbortController();ctls.push(c);return c};
+  const tm=setTimeout(()=>ctls.forEach(c=>c.abort()),45000);
+  const toShop=(name,lat,lng,amenity,cuisine,area,id)=>({name:String(name||""),lat:Number(lat),lng:Number(lng),osmId:String(id||""),d:distM(la,lo,Number(lat),Number(lng)),area:String(area||""),genre:genreOf({amenity,cuisine}),pref:"",src:"osm"});
+  const viaRelay=async()=>{const j=await (await fetch(`${HP}?osm=1&lat=${la}&lng=${lo}&rad=${rad}`,{signal:mkc().signal})).json();
+    if(!j||!j.ok||!Array.isArray(j.rows))throw 0;return j.rows.map(r=>toShop(r[0],r[1],r[2],r[3],r[4],r[5],r[6]))};
+  const q=`[out:json][timeout:25];nwr(around:${rad+50},${la},${lo})["amenity"~"^(restaurant|cafe|fast_food|bar|pub|food_court|ice_cream|biergarten)$"]["name"];out center 6000;`;
+  const direct=async u=>{const r=await fetch(u,{method:"POST",body:"data="+encodeURIComponent(q),signal:mkc().signal});if(!r.ok)throw 0;const j=await r.json();
+    return (j.elements||[]).map(el=>{const t=el.tags||{};const y=el.lat??(el.center&&el.center.lat),x=el.lon??(el.center&&el.center.lon);let nm=t["name:ja"]||t.name;const br=t["branch:ja"]||t.branch;if(nm&&br&&!nm.includes(br))nm+=" "+br;
+      return y==null||!nm?null:toShop(nm,y,x,t.amenity||"",t.cuisine||"",t["addr:city"]||t["addr:suburb"]||"",el.type[0]+el.id)}).filter(Boolean)};
+  try{const list=await Promise.any([viaRelay(),direct("https://overpass.kumi.systems/api/interpreter"),direct("https://maps.mail.ru/osm/tools/overpass/api/interpreter")]);
+    return list.filter(s=>s.d<=rad)}
+  finally{clearTimeout(tm);ctls.forEach(c=>{try{c.abort()}catch(e){}})}
 }
 function mergeShops(a,b){
   const out=a.slice();
