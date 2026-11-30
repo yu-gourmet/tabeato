@@ -303,7 +303,7 @@ nav button.on{color:var(--red)}
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
     <p class="note">スウォームとボタン1つでつなぐ機能は、次の段階で作ります。</p>
   </div>
-  <p class="note">試作版（11月30日 版21）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版22）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
@@ -458,6 +458,7 @@ function loadForm(c){
   $("shopFields").style.display=editing?"":"none";$("manualBtn").style.display=editing?"none":"";$("manualBtn").textContent="候補にない時は手で入れる";
   $("moreBox").style.display=editing?"":"none";$("quickBox").style.display=editing?"none":"";
 }
+function foldMore(){if(editing)return;$("moreBox").style.display="none";$("quickBox").style.display=""}
 function showFields(){$("shopFields").style.display="";$("manualBtn").style.display="none"}
 $("manualBtn").addEventListener("click",()=>{showFields();$("fName").focus()});
 $("moreBtn").addEventListener("click",()=>{$("moreBox").style.display="";$("quickBox").style.display="none";$("rates").scrollIntoView({block:"center",behavior:"smooth"})});
@@ -540,7 +541,7 @@ function showShops(r){
   msg.textContent=!r.ok?"お店の地図データが混み合っていて探せませんでした。もう一度押すか、店名を入れてください（都道府県は自動で入れました）。":found.length?"近い順です。お店を選んでください。なければ店名を入れてください。":"1km以内にお店が見つかりませんでした。店名を入れてください。";
   if(r.acc>100)msg.textContent+=`（今の現在地は誤差が約${r.acc}mあります。少し待つと正確になり、自動で探し直します）`;
 }
-$("locBtn").addEventListener("click",async()=>{
+$("locBtn").addEventListener("click",async()=>{foldMore();
   const msg=$("locMsg");
   if(!navigator.geolocation){msg.textContent="この画面では現在地が使えません。店名を入れてください。";return}
   if(cache&&cache.ok&&Date.now()-cache.t<180000){
@@ -556,7 +557,7 @@ $("locBtn").addEventListener("click",async()=>{
     run.big.then(r=>{if(!chosen())showShops(r.ok?r:first)}).catch(()=>{if(!chosen())showShops(first)});
   }catch(e){msg.textContent="現在地が使えませんでした。店名を入れてください。"}
 });
-$("shops").addEventListener("click",e=>{const b=e.target.closest(".shop");if(!b)return;const f=found[+b.dataset.i];
+$("shops").addEventListener("click",e=>{const b=e.target.closest(".shop");if(!b)return;foldMore();const f=found[+b.dataset.i];
   Object.assign(draft.venue,{name:f.name,lat:f.lat,lng:f.lng,osmId:f.osmId||null,hpId:f.hpId||null});$("fName").value=f.name;if(f.area)$("fArea").value=f.area;if(f.pref)$("fPref").value=f.pref;if(f.genre)$("fGenre").value=f.genre;
   $("shops").innerHTML=`<div class="chosen"><strong>${esc(f.name)}</strong><small>約${f.d}m</small></div>`;$("shopQ").style.display="none";$("shopQ").value="";renderLinks();
   if($("shopFields").style.display==="none"){$("manualBtn").style.display="";$("manualBtn").textContent="店名・都道府県・ジャンルを直す"}});
