@@ -149,6 +149,17 @@ nav button.on{color:var(--red)}
     </div>
     <div class="links" id="extLinks"></div>
   </div>
+  <div class="card">
+    <label for="fDate" style="margin-top:0">行った日時</label>
+    <input type="datetime-local" id="fDate">
+    <label>だれに見せる？</label>
+    <div class="toggle" id="vis">
+      <button data-v="private" class="on">自分だけ</button>
+      <button data-v="friends">友達</button>
+      <button data-v="public">全公開</button>
+    </div>
+    <p class="note">評価は匿名です。全公開でも名前は出ません（友達には名前つきで見えます）。</p>
+  </div>
   <p class="warn" id="farMsg" style="display:none"></p>
   <div id="quickBox">
     <button class="primary wide" id="quickSave">チェックインする</button>
@@ -169,15 +180,6 @@ nav button.on{color:var(--red)}
     <div class="photos" id="photos"></div>
     <input type="file" id="fPhoto" accept="image/*" multiple hidden>
     <p class="note">写真は自動で小さくして保存します。4枚以上は有料プランにする予定。</p>
-    <label for="fDate">行った日時</label>
-    <input type="datetime-local" id="fDate">
-    <label>だれに見せる？</label>
-    <div class="toggle" id="vis">
-      <button data-v="private" class="on">自分だけ</button>
-      <button data-v="friends">友達</button>
-      <button data-v="public">全公開</button>
-    </div>
-    <p class="note">評価は匿名です。全公開でも名前は出ません（友達には名前つきで見えます）。</p>
   </div>
   <button class="primary wide" id="saveBtn">チェックインする</button>
   </div>
@@ -301,7 +303,7 @@ nav button.on{color:var(--red)}
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
     <p class="note">スウォームとボタン1つでつなぐ機能は、次の段階で作ります。</p>
   </div>
-  <p class="note">試作版（11月30日 版20）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版21）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
