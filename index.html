@@ -136,7 +136,7 @@ nav button.on{color:var(--red)}
     <p class="note" id="locMsg">見つからない時は、下に店名を入れてください。</p>
     <input id="shopQ" type="search" placeholder="候補から店名でさがす（例：らーめん）" autocomplete="off" style="display:none;margin-top:10px">
     <div class="shops" id="shops"></div>
-    <button class="linkbtn" id="manualBtn">候補にない時は手で入れる</button>
+    <button class="linkbtn" id="manualBtn">候補にない場合は手動入力</button>
     <div id="shopFields" style="display:none">
     <label for="fName">店名</label>
     <input id="fName" placeholder="例：らーめん一番" autocomplete="off">
@@ -303,7 +303,7 @@ nav button.on{color:var(--red)}
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
     <p class="note">スウォームとボタン1つでつなぐ機能は、次の段階で作ります。</p>
   </div>
-  <p class="note">試作版（11月30日 版22）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版23）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
@@ -455,7 +455,7 @@ function loadForm(c){
   $("formTitle").textContent=editing?"記録を直す":"どこで食べた？";$("saveBtn").textContent=editing?"直した内容で保存":"チェックインする";
   $("cancelEdit").style.display=editing?"block":"none";$("shops").innerHTML="";$("shopQ").style.display="none";$("shopQ").value="";
   renderRates();renderLinks();renderPhotos();
-  $("shopFields").style.display=editing?"":"none";$("manualBtn").style.display=editing?"none":"";$("manualBtn").textContent="候補にない時は手で入れる";
+  $("shopFields").style.display=editing?"":"none";$("manualBtn").style.display=editing?"none":"";$("manualBtn").textContent="候補にない場合は手動入力";
   $("moreBox").style.display=editing?"":"none";$("quickBox").style.display=editing?"none":"";
 }
 function foldMore(){if(editing)return;$("moreBox").style.display="none";$("quickBox").style.display=""}
@@ -560,7 +560,7 @@ $("locBtn").addEventListener("click",async()=>{foldMore();
 $("shops").addEventListener("click",e=>{const b=e.target.closest(".shop");if(!b)return;foldMore();const f=found[+b.dataset.i];
   Object.assign(draft.venue,{name:f.name,lat:f.lat,lng:f.lng,osmId:f.osmId||null,hpId:f.hpId||null});$("fName").value=f.name;if(f.area)$("fArea").value=f.area;if(f.pref)$("fPref").value=f.pref;if(f.genre)$("fGenre").value=f.genre;
   $("shops").innerHTML=`<div class="chosen"><strong>${esc(f.name)}</strong><small>約${f.d}m</small></div>`;$("shopQ").style.display="none";$("shopQ").value="";renderLinks();
-  if($("shopFields").style.display==="none"){$("manualBtn").style.display="";$("manualBtn").textContent="店名・都道府県・ジャンルを直す"}});
+  if($("shopFields").style.display==="none"){$("manualBtn").style.display="";$("manualBtn").textContent="候補にない場合は手動入力"}});
 
 $("saveBtn").addEventListener("click",async()=>{
   const name=$("fName").value.trim();
