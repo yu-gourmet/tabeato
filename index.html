@@ -303,7 +303,7 @@ nav button.on{color:var(--red)}
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
     <p class="note">スウォームとボタン1つでつなぐ機能は、次の段階で作ります。</p>
   </div>
-  <p class="note">試作版（11月30日 版24）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版25）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
@@ -399,7 +399,7 @@ const tlUrl=(v,spot)=>"https://duckduckgo.com/?q="+encodeURIComponent("\\ site:t
 const gmQ=(v,spot)=>[v.name,spot||v.area||v.pref].filter(Boolean).join(" ");
 const gmWeb=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
 function extHtml(v){const q=gmQ(v,"");const ll=v.lat!=null&&isFinite(v.lat)?v.lat+","+v.lng:"";
-  return `<a data-ext="tl" href="${esc(tlUrl(v,""))}" target="_blank" rel="noopener">食べログで見る</a><a data-ext="gm" data-q="${esc(q)}" data-ll="${ll}" href="${esc(gmWeb(q))}" target="_blank" rel="noopener">グーグルマップで見る</a>`}
+  return `<a data-ext="tl" href="${esc(tlUrl(v,""))}" target="_blank" rel="noopener">食べログで見る</a>`}
 async function refineExt(root,v){
   if(!root||v.lat==null||!isFinite(v.lat))return;
   const k=(+v.lat).toFixed(5)+","+(+v.lng).toFixed(5);let spot=spotCache.get(k);
