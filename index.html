@@ -319,7 +319,7 @@ nav button.on{color:var(--red)}
     <p class="note" style="margin-top:0">下のボタンを押して、「ファイル」アプリの「ダウンロード」にある <b>data-export-〇〇.zip</b> を選んでください。何回やっても二重にはなりません。</p>
     <button class="primary wide" id="swBtn" style="margin-top:8px">ダウンロードしたファイルを選ぶ</button>
     <input type="file" id="swFile" accept=".zip,.json,application/zip,application/json" multiple hidden>
-    <p class="note">写真はまだ引き継げません（今後対応予定）。</p>
+    <p class="note">写真も一緒に引き継げます（1回のチェックインにつき3枚まで）。</p>
   </div>
   <div class="card">
     <h2 style="margin-top:0">読み込み</h2>
@@ -330,7 +330,7 @@ nav button.on{color:var(--red)}
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
     
   </div>
-  <p class="note">試作版（11月30日 版27）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版28）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
@@ -795,13 +795,30 @@ async function zipRead(file,ent){
   if(ent.method!==8)throw new Error("この圧縮形式は読めません");
   return await new Response(blob.stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
 }
+async function zipBlob(file,ent){
+  const h=new DataView(await file.slice(ent.off,ent.off+30).arrayBuffer());
+  const start=ent.off+30+h.getUint16(26,true)+h.getUint16(28,true);
+  const blob=file.slice(start,start+ent.csize,"image/jpeg");
+  if(ent.method===0)return blob;
+  return new Blob([await new Response(blob.stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()],{type:"image/jpeg"});
+}
+// 写真：チェックインID → [{file,ent}]（古い順）
+let swPhotos=new Map();
 // 選んだファイル（zip か checkins*.json）からチェックインを全部集める
 async function swarmCollect(files){
-  const items=[];
+  const items=[];swPhotos=new Map();
   for(const f of files){
     if(/\.zip$/i.test(f.name)||f.type.includes("zip")){
-      const ents=(await zipEntries(f)).filter(x=>/(^|\/)checkins\d*\.json$/i.test(x.name)&&!/__MACOSX/.test(x.name));
+      const all=(await zipEntries(f)).filter(x=>!/__MACOSX/.test(x.name));
+      const ents=all.filter(x=>/(^|\/)checkins\d*\.json$/i.test(x.name));
       for(const x of ents){const j=JSON.parse(await zipRead(f,x));items.push(...(j.items||[]))}
+      try{
+        const pix=new Map();for(const x of all)if(/(^|\/)pix\/[^/]+$/i.test(x.name))pix.set(x.name.split("/").pop(),x);
+        const pl=[];for(const x of all.filter(x=>/(^|\/)photos\d*\.json$/i.test(x.name))){const j=JSON.parse(await zipRead(f,x));pl.push(...(j.items||[]))}
+        pl.sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
+        for(const p of pl){const cid=String(p.relatedItemUrl||"").match(/checkin\/([0-9a-f]+)/i);const ent=pix.get(String(p.suffix||"").split("/").pop());
+          if(!cid||!ent)continue;const a=swPhotos.get(cid[1])||[];a.push({file:f,ent});swPhotos.set(cid[1],a)}
+      }catch(e){}
     }else{const j=JSON.parse(await f.text());items.push(...(Array.isArray(j)?j:(j.items||[])))}
   }
   const seen=new Set();return items.filter(x=>x&&x.venue&&x.id&&!seen.has(x.id)&&seen.add(x.id));
@@ -830,7 +847,7 @@ const FOOD=/ラーメン|らーめん|らぁ麺|拉麺|麺|そば|蕎麦|うど�
 const NOT_FOOD2=/ゴルフ|カントリークラブ|Golf|麻雀|雀荘|まーじゃん|ディズニー|ユニバーサル|USJ|ハイランド|広場|Basilica|Duomo|Piazza|Ponte|塔$|展望台|岬$|浜$|沼$|湿原|スキー場|キャンプ|Camp|競馬場|博覧会|シアター|ショップ|Shop|ホテル|Hotel|ステイ|Stay|ラフティング|VR|ライド$|ハウス$/i;
 function swarmIsFood(name){const n=String(name||"").replace(/駅前|駅南口|駅北口|駅東口|駅西口|区役所通り|区役所前/g,"");if(FOOD.test(n))return true;return !(NOT_FOOD.test(n)||NOT_FOOD2.test(n)||/駅(\s*\(.*\))?$/.test(n))}
 
-let swPlan=null;
+let swPlan=null,swPlan_ph=0;
 $("swBtn").addEventListener("click",()=>$("swFile").click());
 $("swFile").addEventListener("change",async e=>{
   const files=[...e.target.files];e.target.value="";if(!files.length)return;
@@ -839,6 +856,7 @@ $("swFile").addEventListener("change",async e=>{
   if(!list.length){sheet(`<h2 style="margin-top:0">チェックインが見つかりませんでした</h2><p>スウォームからダウンロードした「data-export-〇〇.zip」を選んでください。</p><button class="wide" data-close>閉じる</button>`);return}
   const have=new Set(items.map(x=>x.id));const recs=list.map(swarmToRecord);const fresh=recs.filter(r=>!have.has(r.id));
   const groups=new Map();for(const r of fresh){const k=r.venue.swarmId||r.venue.name;let g=groups.get(k);if(!g){g={k,name:r.venue.name,recs:[],on:swarmIsFood(r.venue.name)};groups.set(k,g)}g.recs.push(r)}
+  swPlan_ph=fresh.reduce((a,r)=>a+Math.min(maxPh(),(swPhotos.get(r.id.slice(6))||[]).length),0);
   swPlan={all:recs.length,already:recs.length-fresh.length,groups:[...groups.values()].sort((a,b)=>b.recs.length-a.recs.length)};
   renderSwPlan();
 });
@@ -848,6 +866,7 @@ function renderSwPlan(){
   sheet(`<h2 style="margin-top:0">スウォームのチェックイン ${P.all}件</h2>
   ${P.already?`<p class="note" style="margin-top:0">そのうち${P.already}件は、もう取り込んであります。</p>`:""}
   ${n?`<p style="font-size:18px;font-weight:700">飲食店 ${n}件を取り込みます</p>`:`<p>新しく取り込むものはありません。</p>`}
+  ${swPlan_ph?`<p class="note" style="margin-top:0">写真も一緒に取り込みます（1回のチェックインにつき${maxPh()}枚まで）。</p>`:""}
   <p class="note">ジャンルは店名から自動で付けます。都道府県は場所から調べます。取り込んだあと「直す」で変えられます。</p>
   ${off.length?`<details><summary style="font-weight:700;cursor:pointer">飲食店ではなさそうな所（${off.length}か所）は取り込みません</summary><p class="note">飲食店なら、チェックを入れてください。</p><div class="swlist">${off.map(row).join("")}</div></details>`:""}
   ${on.length?`<details style="margin-top:8px"><summary style="font-weight:700;cursor:pointer">取り込むお店（${on.length}か所）を見る</summary><p class="note">飲食店でなければ、チェックを外してください。</p><div class="swlist">${on.map(row).join("")}</div></details>`:""}
@@ -863,9 +882,11 @@ async function swImport(){
   const look=await prefOfPoints(pts,(d,t)=>msg(`場所から都道府県を調べています ${d} / ${t}`));
   for(const r of recs){if(r.venue.lat!=null){const p=look(r.venue.lat,r.venue.lng);r.venue.pref=p.pref;r.venue.area=p.area}}
   let done=0,fail=0,i=0;
-  const work=async()=>{while(i<recs.length){const r=recs[i++];try{await store.put(r);items=items.filter(x=>x.id!==r.id);items.push(r)}catch(e){fail++}done++;if(done%20===0||done===recs.length)msg(`保存しています ${done} / ${recs.length}`)}};
-  await Promise.all(Array.from({length:8},work));
-  renderAll();swPlan=null;
+  const work=async()=>{while(i<recs.length){const r=recs[i++];try{
+    for(const p of (swPhotos.get(r.id.slice(6))||[]).slice(0,maxPh())){try{const sh=await shrink(await zipBlob(p.file,p.ent));const ph={id:uid(),checkinId:r.id,data:sh.data,w:sh.w,h:sh.h};await store.putPhoto(ph);phCache.set(ph.id,ph.data);r.photoIds.push(ph.id)}catch(e){}}
+    await store.put(r);items=items.filter(x=>x.id!==r.id);items.push(r)}catch(e){fail++}done++;if(done%20===0||done===recs.length)msg(`保存しています ${done} / ${recs.length}`)}};
+  await Promise.all(Array.from({length:swPlan_ph?4:8},work));
+  renderAll();swPlan=null;swPhotos=new Map();
   sheet(`<h2 style="margin-top:0">引き継ぎました！</h2><p style="font-size:18px;font-weight:700">${recs.length-fail}件のチェックインを取り込みました</p>${fail?`<p class="warn">${fail}件は保存できませんでした。もう一度同じファイルを選ぶと、残りだけ取り込めます。</p>`:""}<p class="note">「記録」タブや「地図」タブで見られます。</p><button class="primary wide" data-close>OK</button>`);
 }
 $("impFile").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(f)importText(await f.text())});
