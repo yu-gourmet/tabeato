@@ -53,6 +53,12 @@ button{font:inherit;font-weight:700;cursor:pointer;border-radius:12px;min-height
 .shop small{color:var(--sub);font-weight:500;white-space:nowrap}
 .chosen{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--redsoft);border-radius:14px;padding:12px 14px;margin-top:10px}
 .chosen strong{font-size:18px}
+.swlist{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:6px}
+.swrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:15px}
+.swrow:last-child{border-bottom:0}
+.swrow span{flex:1;min-width:0;word-break:break-all}
+.swrow small{color:var(--sub);white-space:nowrap}
+.swrow input{width:20px;height:20px;flex:0 0 auto}
 .linkbtn{border:0;background:none;color:var(--red);font-weight:700;padding:10px 0 2px;font-size:15px;text-decoration:underline;text-underline-offset:3px}
 .links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .links a{color:var(--red);font-weight:700;font-size:14px;border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;text-decoration:none}
@@ -294,16 +300,32 @@ nav button.on{color:var(--red)}
       <button id="copyBtn">写真なしでコピー</button>
     </div>
   </div>
+  <div class="card" id="swCard">
+    <h2 style="margin-top:0">スウォームから引き継ぐ</h2>
+    <p class="note" style="margin-top:0">スウォームのデータ（zipファイル）を選ぶだけで、これまでのチェックインをまとめて取り込みます。何回やっても二重にはなりません。</p>
+    <button class="primary wide" id="swBtn" style="margin-top:10px">ダウンロードしたファイルを選ぶ</button>
+    <input type="file" id="swFile" accept=".zip,.json,application/zip,application/json" multiple hidden>
+    <details style="margin-top:12px"><summary style="font-weight:700;cursor:pointer">スウォームのデータのもらい方</summary>
+    <ol class="how">
+      <li><span>スウォームのアプリで、右上の自分のアイコン→<b>設定</b>を開き、<b>「プライバシーの権利」</b>を押す</span><svg viewBox="0 0 220 96" aria-hidden="true"><rect x="2" y="2" width="216" height="92" rx="10" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/><text x="14" y="24" font-size="11" font-weight="700" fill="var(--ink)">データとプライバシー</text><text x="14" y="48" font-size="12" fill="var(--sub)">プライバシー設定</text><rect x="8" y="58" width="204" height="28" rx="8" fill="none" stroke="#d9381e" stroke-width="2.5"/><text x="14" y="77" font-size="12" font-weight="700" fill="var(--ink)">プライバシーの権利</text><text x="200" y="77" font-size="12" fill="var(--sub)">›</text></svg></li>
+      <li><span><b>「データダウンロードリクエスト」</b>を押して、依頼を送る</span><svg viewBox="0 0 220 70" aria-hidden="true"><rect x="2" y="2" width="216" height="66" rx="10" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/><rect x="8" y="10" width="204" height="28" rx="8" fill="none" stroke="#d9381e" stroke-width="2.5"/><text x="14" y="29" font-size="12" font-weight="700" fill="var(--ink)">データダウンロードリクエスト</text><text x="200" y="29" font-size="12" fill="var(--sub)">›</text><text x="14" y="56" font-size="12" fill="var(--sub)">第三者のアプリケーション</text></svg></li>
+      <li><span>数日すると<b>「Foursquareデータの依頼」</b>というメールが届く。中の青いリンク（「〇〇Foursquareデータ」）を押す</span></li>
+      <li><span>ログインを聞かれたら、メールアドレスを入れて、メールに届いた<b>コード</b>を入れる。zipファイルのダウンロードが始まる（とても大きいので、Wi-Fiで）</span></li>
+      <li><span>終わったら、上の<b>「ダウンロードしたファイルを選ぶ」</b>を押して、「ファイル」アプリの「ダウンロード」にある<b>data-export-〇〇.zip</b>を選ぶ</span></li>
+    </ol>
+    <p class="note">リンクは届いてから7日で使えなくなります。写真はまだ引き継げません（今後対応予定）。</p>
+    </details>
+  </div>
   <div class="card">
     <h2 style="margin-top:0">読み込み</h2>
-    <p class="note" style="margin-top:0">書き出したファイル、またはスウォームの記録ファイルを選んでください。同じ記録は二重になりません。</p>
+    <p class="note" style="margin-top:0">「ファイルで保存」で書き出したファイルを選んでください。同じ記録は二重になりません。</p>
     <input type="file" id="impFile" accept=".json,application/json" style="margin-top:10px">
     <label for="impText">または文字を貼り付け</label>
     <textarea id="impText" placeholder="書き出した中身を貼り付け"></textarea>
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
-    <p class="note">スウォームとボタン1つでつなぐ機能は、次の段階で作ります。</p>
+    
   </div>
-  <p class="note">試作版（11月30日 版25）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版26）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
@@ -732,6 +754,114 @@ async function importText(text){
     for(const c of list){const old=items.find(x=>x.id===c.id);if(old&&(old.updatedAt||"")>=(c.updatedAt||""))continue;await store.put(c);items=items.filter(x=>x.id!==c.id);items.push(c);add++}
   }catch(e){toast("途中で保存できなくなりました");}
   renderAll();toast(add+"件を読み込みました");
+}
+/* ---- スウォームから引き継ぐ ---- */
+// zipの中から checkins*.json だけを取り出す（全部は読まない）
+async function zipEntries(file){
+  const u32=(b,o)=>b.getUint32(o,true),u16=(b,o)=>b.getUint16(o,true);
+  const tailLen=Math.min(file.size,65557);
+  const tail=new DataView(await file.slice(file.size-tailLen).arrayBuffer());
+  let e=-1;for(let i=tailLen-22;i>=0;i--)if(u32(tail,i)===0x06054b50){e=i;break}
+  if(e<0)throw new Error("zipではありません");
+  let cdSize=u32(tail,e+12),cdOff=u32(tail,e+16),n=u16(tail,e+10);
+  if(cdOff===0xffffffff||cdSize===0xffffffff||n===0xffff){
+    const L=e-20;if(L>=0&&u32(tail,L)===0x07064b50){
+      const z64off=Number(tail.getBigUint64(L+8,true));
+      const z=new DataView(await file.slice(z64off,z64off+56).arrayBuffer());
+      n=Number(z.getBigUint64(32,true));cdSize=Number(z.getBigUint64(40,true));cdOff=Number(z.getBigUint64(48,true));
+    }
+  }
+  const cd=new DataView(await file.slice(cdOff,cdOff+cdSize).arrayBuffer());
+  const dec=new TextDecoder();const out=[];let p=0;
+  while(p+46<=cd.byteLength&&u32(cd,p)===0x02014b50){
+    const method=u16(cd,p+10);let csize=u32(cd,p+20),usize=u32(cd,p+24);const nl=u16(cd,p+28),xl=u16(cd,p+30),cl=u16(cd,p+32);let off=u32(cd,p+42);
+    const name=dec.decode(new Uint8Array(cd.buffer,cd.byteOffset+p+46,nl));
+    if(csize===0xffffffff||usize===0xffffffff||off===0xffffffff){let q=p+46+nl;const qe=q+xl;
+      while(q+4<=qe){const id=u16(cd,q),sz=u16(cd,q+2);if(id===1){let r=q+4;if(usize===0xffffffff){usize=Number(cd.getBigUint64(r,true));r+=8}if(csize===0xffffffff){csize=Number(cd.getBigUint64(r,true));r+=8}if(off===0xffffffff){off=Number(cd.getBigUint64(r,true))}}q+=4+sz}}
+    out.push({name,method,csize,off});p+=46+nl+xl+cl;
+  }
+  return out;
+}
+async function zipRead(file,ent){
+  const h=new DataView(await file.slice(ent.off,ent.off+30).arrayBuffer());
+  const start=ent.off+30+h.getUint16(26,true)+h.getUint16(28,true);
+  const blob=file.slice(start,start+ent.csize);
+  if(ent.method===0)return await blob.text();
+  if(ent.method!==8)throw new Error("この圧縮形式は読めません");
+  return await new Response(blob.stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+}
+// 選んだファイル（zip か checkins*.json）からチェックインを全部集める
+async function swarmCollect(files){
+  const items=[];
+  for(const f of files){
+    if(/\.zip$/i.test(f.name)||f.type.includes("zip")){
+      const ents=(await zipEntries(f)).filter(x=>/(^|\/)checkins\d*\.json$/i.test(x.name)&&!/__MACOSX/.test(x.name));
+      for(const x of ents){const j=JSON.parse(await zipRead(f,x));items.push(...(j.items||[]))}
+    }else{const j=JSON.parse(await f.text());items.push(...(Array.isArray(j)?j:(j.items||[])))}
+  }
+  const seen=new Set();return items.filter(x=>x&&x.venue&&x.id&&!seen.has(x.id)&&seen.add(x.id));
+}
+// 飲食店ではなさそうな名前
+const NOT_FOOD=/スポーツ|ジム|フィットネス|GYM|サウナ|スパ(?!ゲ)|温泉|銭湯|Station|空港|ドーム|スタジアム|球場|アリーナ|ホテル|旅館|公園|病院|クリニック|医院|歯科|大学|学校|高校|中学|小学|保育|オフィス|会社|本社|事務所|銀行|郵便|市役所|区役所|役場|セブン-?イレブン|ローソン|ファミリーマート|ミニストップ|デイリーヤマザキ|ドン・キホーテ|イオン|モール|アウトレット|百貨店|三越|伊勢丹|高島屋|西武|書店|ブックオフ|TSUTAYA|ヨドバシ|ビックカメラ|ヤマダ電機|ニトリ|無印良品|ユニクロ|GU$|映画|シネマ|TOHO|カラオケ|ボウリング|ラウンドワン|ゲーム|パチンコ|スロット|神社|寺$|神宮|大社|城$|美術館|博物館|水族館|動物園|自宅|マンション|ハイツ|美容|ヘア|サロン|ネイル|整体|鍼灸|薬局|ドラッグ|マツモトキヨシ|ウエルシア|ツルハ|スギ薬局|ガソリン|ENEOS|出光|駐車場|パーキング|コインランドリー|クリーニング|港$|フェリー|バスターミナル|ターミナル|改札|ホーム$|ライブハウス|劇場|スーパー|マルエツ|西友|ライフ$|オーケー|業務スーパー|コストコ/i;
+function swarmToRecord(it){
+  const v=it.venue||{};const t=String(it.createdAt||"");
+  const d=/^\d{4}-\d\d-\d\d \d/.test(t)?new Date(t.replace(" ","T").slice(0,19)+"Z"):new Date(t);
+  const c=blank();c.id="swarm_"+it.id;c.source="swarm";
+  Object.assign(c.venue,{name:v.name||"名前なし",pref:"",area:"",genre:guessGenre(v.name||""),lat:typeof it.lat==="number"?it.lat:null,lng:typeof it.lng==="number"?it.lng:null,swarmId:v.id||null});
+  c.note=it.shout||"";c.visibility=it.visibility==="private"?"private":"friends";
+  c.visitedAt=isNaN(d)?new Date().toISOString():d.toISOString();c.createdAt=c.updatedAt=new Date().toISOString();c.locationChecked=true;return c;
+}
+// 国土地理院の無料の住所しらべで、県と町名を出す
+async function prefOfPoints(points,onProg){
+  const res=new Map();let done=0;const keys=[...new Set(points.map(([a,b])=>a.toFixed(3)+","+b.toFixed(3)))];
+  let i=0;const work=async()=>{while(i<keys.length){const k=keys[i++];const [la,lo]=k.split(",");
+    for(let tr=0;tr<3;tr++){try{const j=await (await fetch(`https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=${la}&lon=${lo}`)).json();const r=j.results||{};
+      const code=parseInt(String(r.muniCd||"").slice(0,2),10);res.set(k,{pref:code>=1&&code<=47?PREFS[code-1][0]:"",area:r.lv01Nm&&r.lv01Nm!=="－"?r.lv01Nm:""});break}catch(e){await new Promise(z=>setTimeout(z,600))}}
+    done++;onProg&&onProg(done,keys.length)}};
+  await Promise.all(Array.from({length:6},work));
+  return (la,lo)=>res.get(la.toFixed(3)+","+lo.toFixed(3))||{pref:"",area:""};
+}
+const FOOD=/ラーメン|らーめん|らぁ麺|拉麺|麺|そば|蕎麦|うどん|寿司|鮨|すし|焼肉|ホルモン|焼鳥|焼き鳥|やきとり|やきとん|串|居酒屋|酒場|食堂|料理|レストラン|Restaurant|カフェ|Cafe|Caffè|珈琲|コーヒー|喫茶|ベーカリー|bakery|パン|ケーキ|スイーツ|カレー|中華|餃子|ピザ|Pizza|Pizzeria|Trattoria|ビストロ|バル|バー|Bar|BAR|グリル|ステーキ|キッチン|ダイニング|フード|食事|定食|丼|天ぷら|天麩羅|とんかつ|もつ|鍋|しゃぶ|お好み焼|もんじゃ|たこ焼|おでん|うなぎ|鰻|ジンギスカン|ハンバーガー|バーガー|BURGER|Gelato|ジェラート|サイゼリヤ|ガスト|吉野家|すき家|松屋|マクドナルド|スタバ|Starbucks|ドトール|タリーズ|スシロー|くら寿司|かっぱ寿司|丸亀製麺|大戸屋|リンガーハット|バーミヤン|鳥貴族|叙々苑|牛角|一蘭|一風堂/i;
+const NOT_FOOD2=/ゴルフ|カントリークラブ|Golf|麻雀|雀荘|まーじゃん|ディズニー|ユニバーサル|USJ|ハイランド|広場|Basilica|Duomo|Piazza|Ponte|塔$|展望台|岬$|浜$|沼$|湿原|スキー場|キャンプ|Camp|競馬場|博覧会|シアター|ショップ|Shop|ホテル|Hotel|ステイ|Stay|ラフティング|VR|ライド$|ハウス$/i;
+function swarmIsFood(name){const n=String(name||"").replace(/駅前|駅南口|駅北口|駅東口|駅西口|区役所通り|区役所前/g,"");if(FOOD.test(n))return true;return !(NOT_FOOD.test(n)||NOT_FOOD2.test(n)||/駅(\s*\(.*\))?$/.test(n))}
+
+let swPlan=null;
+$("swBtn").addEventListener("click",()=>$("swFile").click());
+$("swFile").addEventListener("change",async e=>{
+  const files=[...e.target.files];e.target.value="";if(!files.length)return;
+  sheet(`<h2 style="margin-top:0">スウォームのデータを読んでいます…</h2><p class="note">大きいファイルでも、チェックインの部分だけを読むのですぐ終わります。</p>`);
+  let list;try{list=await swarmCollect(files)}catch(err){sheet(`<h2 style="margin-top:0">読み込めませんでした</h2><p>スウォームからダウンロードした「data-export-〇〇.zip」を選んでください。</p><button class="wide" data-close>閉じる</button>`);return}
+  if(!list.length){sheet(`<h2 style="margin-top:0">チェックインが見つかりませんでした</h2><p>スウォームからダウンロードした「data-export-〇〇.zip」を選んでください。</p><button class="wide" data-close>閉じる</button>`);return}
+  const have=new Set(items.map(x=>x.id));const recs=list.map(swarmToRecord);const fresh=recs.filter(r=>!have.has(r.id));
+  const groups=new Map();for(const r of fresh){const k=r.venue.swarmId||r.venue.name;let g=groups.get(k);if(!g){g={k,name:r.venue.name,recs:[],on:swarmIsFood(r.venue.name)};groups.set(k,g)}g.recs.push(r)}
+  swPlan={all:recs.length,already:recs.length-fresh.length,groups:[...groups.values()].sort((a,b)=>b.recs.length-a.recs.length)};
+  renderSwPlan();
+});
+function renderSwPlan(){
+  const P=swPlan,on=P.groups.filter(g=>g.on),off=P.groups.filter(g=>!g.on);const n=on.reduce((a,g)=>a+g.recs.length,0);
+  const row=g=>`<label class="swrow"><input type="checkbox" data-swk="${esc(g.k)}" ${g.on?"checked":""}><span>${esc(g.name)}</span><small>${g.recs.length}回</small></label>`;
+  sheet(`<h2 style="margin-top:0">スウォームのチェックイン ${P.all}件</h2>
+  ${P.already?`<p class="note" style="margin-top:0">そのうち${P.already}件は、もう取り込んであります。</p>`:""}
+  ${n?`<p style="font-size:18px;font-weight:700">飲食店 ${n}件を取り込みます</p>`:`<p>新しく取り込むものはありません。</p>`}
+  <p class="note">ジャンルは店名から自動で付けます。都道府県は場所から調べます。取り込んだあと「直す」で変えられます。</p>
+  ${off.length?`<details><summary style="font-weight:700;cursor:pointer">飲食店ではなさそうな所（${off.length}か所）は取り込みません</summary><p class="note">飲食店なら、チェックを入れてください。</p><div class="swlist">${off.map(row).join("")}</div></details>`:""}
+  ${on.length?`<details style="margin-top:8px"><summary style="font-weight:700;cursor:pointer">取り込むお店（${on.length}か所）を見る</summary><p class="note">飲食店でなければ、チェックを外してください。</p><div class="swlist">${on.map(row).join("")}</div></details>`:""}
+  <div class="row" style="margin-top:14px"><button data-close>やめる</button>${n?`<button class="primary" id="swGo">取り込む</button>`:""}</div>`);
+  $("sheet").querySelectorAll("[data-swk]").forEach(cb=>cb.addEventListener("change",()=>{const g=P.groups.find(x=>x.k===cb.dataset.swk);if(g)g.on=cb.checked;const m=P.groups.filter(x=>x.on).reduce((a,x)=>a+x.recs.length,0);const b=$("swGo");const t=$("sheet").querySelector("p[style*='font-size:18px']");if(t)t.textContent=`飲食店 ${m}件を取り込みます`;if(b)b.disabled=!m}));
+  if($("swGo"))$("swGo").onclick=swImport;
+}
+async function swImport(){
+  const recs=swPlan.groups.filter(g=>g.on).flatMap(g=>g.recs);
+  const msg=t=>{sheet(`<h2 style="margin-top:0">取り込んでいます…</h2><p style="font-size:18px;font-weight:700">${t}</p><p class="note">終わるまで、この画面を開いたままにしてください。</p>`)};
+  msg("場所から都道府県を調べています");
+  const pts=recs.filter(r=>r.venue.lat!=null).map(r=>[r.venue.lat,r.venue.lng]);
+  const look=await prefOfPoints(pts,(d,t)=>msg(`場所から都道府県を調べています ${d} / ${t}`));
+  for(const r of recs){if(r.venue.lat!=null){const p=look(r.venue.lat,r.venue.lng);r.venue.pref=p.pref;r.venue.area=p.area}}
+  let done=0,fail=0,i=0;
+  const work=async()=>{while(i<recs.length){const r=recs[i++];try{await store.put(r);items=items.filter(x=>x.id!==r.id);items.push(r)}catch(e){fail++}done++;if(done%20===0||done===recs.length)msg(`保存しています ${done} / ${recs.length}`)}};
+  await Promise.all(Array.from({length:8},work));
+  renderAll();swPlan=null;
+  sheet(`<h2 style="margin-top:0">引き継ぎました！</h2><p style="font-size:18px;font-weight:700">${recs.length-fail}件のチェックインを取り込みました</p>${fail?`<p class="warn">${fail}件は保存できませんでした。もう一度同じファイルを選ぶと、残りだけ取り込めます。</p>`:""}<p class="note">「記録」タブや「地図」タブで見られます。</p><button class="primary wide" data-close>OK</button>`);
 }
 $("impFile").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(f)importText(await f.text())});
 $("impBtn").addEventListener("click",()=>{const t=$("impText").value.trim();if(t){importText(t);$("impText").value=""}});
