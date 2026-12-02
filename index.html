@@ -302,19 +302,24 @@ nav button.on{color:var(--red)}
   </div>
   <div class="card" id="swCard">
     <h2 style="margin-top:0">スウォームから引き継ぐ</h2>
-    <p class="note" style="margin-top:0">スウォームのデータ（zipファイル）を選ぶだけで、これまでのチェックインをまとめて取り込みます。何回やっても二重にはなりません。</p>
-    <button class="primary wide" id="swBtn" style="margin-top:10px">ダウンロードしたファイルを選ぶ</button>
-    <input type="file" id="swFile" accept=".zip,.json,application/zip,application/json" multiple hidden>
-    <details style="margin-top:12px"><summary style="font-weight:700;cursor:pointer">スウォームのデータのもらい方</summary>
+    <p class="note" style="margin-top:0">これまでのスウォームのチェックインを、まとめて取り込めます。データの申請から数日かかるので、先に①をやっておいてください。</p>
+    <h3 style="margin:14px 0 4px">① スウォームにデータを申請する</h3>
     <ol class="how">
       <li><span>スウォームのアプリで、右上の自分のアイコン→<b>設定</b>を開き、<b>「プライバシーの権利」</b>を押す</span><svg viewBox="0 0 220 96" aria-hidden="true"><rect x="2" y="2" width="216" height="92" rx="10" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/><text x="14" y="24" font-size="11" font-weight="700" fill="var(--ink)">データとプライバシー</text><text x="14" y="48" font-size="12" fill="var(--sub)">プライバシー設定</text><rect x="8" y="58" width="204" height="28" rx="8" fill="none" stroke="#d9381e" stroke-width="2.5"/><text x="14" y="77" font-size="12" font-weight="700" fill="var(--ink)">プライバシーの権利</text><text x="200" y="77" font-size="12" fill="var(--sub)">›</text></svg></li>
       <li><span><b>「データダウンロードリクエスト」</b>を押して、依頼を送る</span><svg viewBox="0 0 220 70" aria-hidden="true"><rect x="2" y="2" width="216" height="66" rx="10" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/><rect x="8" y="10" width="204" height="28" rx="8" fill="none" stroke="#d9381e" stroke-width="2.5"/><text x="14" y="29" font-size="12" font-weight="700" fill="var(--ink)">データダウンロードリクエスト</text><text x="200" y="29" font-size="12" fill="var(--sub)">›</text><text x="14" y="56" font-size="12" fill="var(--sub)">第三者のアプリケーション</text></svg></li>
-      <li><span>数日すると<b>「Foursquareデータの依頼」</b>というメールが届く。中の青いリンク（「〇〇Foursquareデータ」）を押す</span></li>
-      <li><span>ログインを聞かれたら、メールアドレスを入れて、メールに届いた<b>コード</b>を入れる。zipファイルのダウンロードが始まる（とても大きいので、Wi-Fiで）</span></li>
-      <li><span>終わったら、上の<b>「ダウンロードしたファイルを選ぶ」</b>を押して、「ファイル」アプリの「ダウンロード」にある<b>data-export-〇〇.zip</b>を選ぶ</span></li>
+      <li><span>申請すると「処理中です」というメールが届きます。<b>数日後</b>に「Foursquareデータの依頼」というメールが届くまで待ちます</span></li>
     </ol>
-    <p class="note">リンクは届いてから7日で使えなくなります。写真はまだ引き継げません（今後対応予定）。</p>
-    </details>
+    <h3 style="margin:14px 0 4px">② メールからダウンロードする</h3>
+    <ol class="how">
+      <li><span>「Foursquareデータの依頼」のメールを開き、下のほうの青いリンク（「〇〇Foursquareデータ」）を押す</span></li>
+      <li><span>ログインを聞かれたら、メールアドレスを入れて、メールに届いた<b>コード</b>を入れる。もう一度青いリンクを押すと、zipファイルのダウンロードが始まる（とても大きいのでWi-Fiで）</span></li>
+    </ol>
+    <p class="note">リンクは、メールが届いてから7日で使えなくなります。</p>
+    <h3 style="margin:14px 0 4px">③ たべあとに取り込む</h3>
+    <p class="note" style="margin-top:0">下のボタンを押して、「ファイル」アプリの「ダウンロード」にある <b>data-export-〇〇.zip</b> を選んでください。何回やっても二重にはなりません。</p>
+    <button class="primary wide" id="swBtn" style="margin-top:8px">ダウンロードしたファイルを選ぶ</button>
+    <input type="file" id="swFile" accept=".zip,.json,application/zip,application/json" multiple hidden>
+    <p class="note">写真はまだ引き継げません（今後対応予定）。</p>
   </div>
   <div class="card">
     <h2 style="margin-top:0">読み込み</h2>
@@ -325,7 +330,7 @@ nav button.on{color:var(--red)}
     <button class="wide" id="impBtn" style="margin-top:8px">貼り付けたものを読み込む</button>
     
   </div>
-  <p class="note">試作版（11月30日 版26）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
+  <p class="note">試作版（11月30日 版27）です。アプリ名「たべあと」は仮の名前です。<br>お店の情報：<a href="http://webservice.recruit.co.jp/" target="_blank" rel="noopener">Powered by ホットペッパーグルメ Webサービス</a>、© OpenStreetMap contributors<br>前の試作版の記録は、前の画面の「写真なしでコピー」→ ここに貼り付けで移せます。</p>
 </section>
 </main>
 
